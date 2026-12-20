@@ -1,0 +1,74 @@
+<!doctype html><html><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>Little Valley Railway</title>
+<style>
+*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}body{margin:0;color:#203e37;font: bold 14px system-ui;background:#a9d87c;overflow:hidden}canvas{width:100%;height:100%;position:absolute;touch-action:none}header,footer,.group,nav{display:flex;align-items:center;gap:6px}header,footer,aside{position:absolute}header{top:max(12px,env(safe-area-inset-top));left:12px;right:12px;justify-content:space-between;pointer-events:none}button,.group,nav,#tip,dialog{color:inherit;background:#fffae6;border:2px solid #3c5442;border-radius:16px;box-shadow:0 3px #33463266;font:inherit}button{cursor:pointer;min-width:42px;height:44px;padding:4px;touch-action:manipulation}button:active{transform:translateY(2px)}svg{width:25px;height:25px;display:block;margin:auto}.group,nav{padding:4px;gap:2px;pointer-events:auto}.group button,nav button{background:none;border:0;box-shadow:none;border-radius:11px}.group button:first-child{background:#186451;color:white}.brand{padding:7px 12px;gap:9px;font:900 19px Georgia}.brand small{display:block;font:800 10px system-ui;letter-spacing:3px}.brand svg{width:32px;height:35px}aside{right:12px;top:88px;display:grid;gap:7px}footer{bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);flex-direction:column;gap:10px}nav button{width:min(15.4vw,76px);height:61px;font-size:12px}nav svg{margin-bottom:4px;width:28px;height:28px}nav button.on{background:#196452;color:white}#tip{padding:8px 13px;border-radius:30px;font-size:12px;width:max-content;max-width:96vw;text-align:center}dialog{max-width:310px;padding:20px}dialog button{padding:8px;margin:4px}dialog::backdrop{background:#112e2855}h2{font-family:Georgia;margin:0}#count{padding:0 7px;display:flex;align-items:center;gap:4px}#count svg{color:#96582f}@media(max-width:380px){.brand{font-size:15px;padding:8px}.brand svg{display:none}button{min-width:36px}}
+</style></head><body><canvas></canvas>
+<header><div class="group brand"><span id="logo"></span><div>Little Valley<small>RAILWAY</small></div></div><div class="group"><button id="play" aria-label="Pause"></button><button id="speed">1×</button><span id="count"></span></div></header>
+<aside></aside><footer><div id="tip" role="status"></div><nav></nav></footer>
+<dialog><h2>Choose a layout</h2><p>This replaces your railway. You can undo the change.</p><button id="blank">Blank valley</button><button id="demo">Starter loop</button><button onclick="this.parentNode.close()">Cancel</button></dialog>
+<script>
+const $=s=>document.querySelector(s),c=$('canvas'),g=c.getContext('2d'),pi=Math.PI,T=2*pi;
+const icons={Track:'M8 2L4 22M16 2L20 22M5 5H19M4 10H20M3 15H21M2 20H22',Move:'M12 2V22M2 12H22M9 5L12 2L15 5M9 19L12 22L15 19M5 9L2 12L5 15M19 9L22 12L19 15',Farm:'M3 21V10L6 5L12 2L18 5L21 10V21ZM8 21V12H16V21M8 12L16 21M8 21L16 12M11 7H13',Town:'M2 21V11L8 6L14 11V21ZM14 21H22V3H11V8M17 7H18M17 11H18M17 15H18M7 21V16H9V21',Trees:'M12 2L5 11H8L3 18H21L16 11H19ZM12 18V22',Erase:'M3 14L14 3Q15 2 16 3L22 9L10 21H8L3 16ZM8 9L15 16M9 21H22',Plus:'M5 12H19M12 5V19',Minus:'M5 12H19',Undo:'M9 4L3 10L9 16M3 10H14Q22 10 20 17Q19 21 13 21',Layouts:'M2 5L9 2L15 5L22 2V19L15 22L9 19L2 22ZM9 2V19M15 5V22',Pause:'M8 5V19M16 5V19',Play:'M6 4L20 12L6 20Z',Box:'M2 7L12 2L22 7V17L12 22L2 17ZM2 7L12 12L22 7M12 12V22M7 5L17 10',Train:'M2 17H22L19 13V9H9V5H2V17M1 4H10M15 9V5H18V9M4 8H6M8 19A2 2 0 1 1 4 19A2 2 0 1 1 8 19M18 19A2 2 0 1 1 14 19A2 2 0 1 1 18 19'};
+function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="'+(k=='Pause'?4:1.9)+'"><path d="'+icons[k]+'"/></svg>'}
+$('#logo').innerHTML=icon('Train')
+let W,H,z,X,Y,state,mode,playing=true,speed=1,undo=[],stroke=[],touch=new Map(),pinch,tipTimer,clock=0;
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]),mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
+function smooth(p){for(let k=0;k<3;k++){let a=[p[0]];for(let i=1;i<p.length;i++)a.push(mix(p[i-1],p[i],.25),mix(p[i-1],p[i],.75));a.push(p.at(-1));p=a}return p}
+function route(p){let l=[0];for(let i=1;i<p.length;i++)l.push(l.at(-1)+dist(p[i],p[i-1]));return {p,l,len:l.at(-1),loop:dist(p[0],p.at(-1))<1,d:0,dir:1,cargo:false}}
+function position(r,d){let {p,l,len}=r;if(r.loop)d=(d%len+len)%len;d=Math.max(0,Math.min(len,d));let lo=0,hi=p.length-1;while(hi-lo>1){let m=(lo+hi)>>1;if(l[m]<=d)lo=m;else hi=m}let a=p[lo],b=p[hi];return [...mix(a,b,(d-l[lo])/(l[hi]-l[lo]||1)),Math.atan2(b[1]-a[1],b[0]-a[0])]}
+function reset(blank){state={lines:[],places:[],score:0};if(!blank){let r=route(smooth([[0,-176],[117,-176],[133,-80],[62,2],[132,95],[105,166],[-96,166],[-135,83],[-75,0],[-140,-95],[-105,-176],[0,-176]]));r.d=r.len-45;state.lines=[r];state.places=[['Farm',-41,-122],['Town',22,114],['Trees',-24,46],['Trees',48,-87]]}X=Y=0;fit();score()}
+function fit(){W=innerWidth;H=innerHeight;let q=Math.min(devicePixelRatio,2);c.width=W*q;c.height=H*q;g.setTransform(q,0,0,q,0,0);z=Math.max(.45,Math.min(W/355,(H-185)/408,2.4))}
+function score(){$('#count').innerHTML=icon('Box')+state.score;$('#count').title='Crates delivered'}
+function save(){try{localStorage.valley13=JSON.stringify(state)}catch{}}
+function remember(){undo.push(JSON.stringify(state));if(undo.length>30)undo.shift()}
+reset(false);try{if(localStorage.valley13)state=JSON.parse(localStorage.valley13)}catch{}score();onresize=fit;
+const tips={Track:'Drag to lay track • Each new line gets a train',Move:'Drag to explore • Pinch to zoom',Farm:'Tap near a track to load crates',Town:'Tap near a track to receive crates',Trees:'Tap to plant a grove',Erase:'Tap a building, grove or entire rail line'};
+function hint(s){clearTimeout(tipTimer);$('#tip').textContent=s||tips[mode];if(s)tipTimer=setTimeout(()=>hint(),3500)}
+function select(k){mode=k;for(let b of $('nav').children)b.classList.toggle('on',b.title==k);hint()}
+function button(parent,k,fn){let b=document.createElement('button');b.title=k;b.setAttribute('aria-label',k);b.innerHTML=icon(k)+(parent=='nav'?k:'');b.onclick=fn;$(parent).append(b)}
+for(let k in tips)button('nav',k,()=>select(k));select('Track')
+function zoom(v){z=Math.min(5,Math.max(.35,v))}
+button('aside','Plus',()=>zoom(z*1.3));button('aside','Minus',()=>zoom(z/1.3));button('aside','Undo',()=>{if(!undo.length)return hint('No changes to undo');let before=state.score;state=JSON.parse(undo.pop());state.score=Math.max(before,state.score);score();save();hint('Change undone')});button('aside','Layouts',()=>$('dialog').showModal())
+for(let k of ['blank','demo'])$('#'+k).onclick=()=>{remember();reset(k=='blank');save();$('dialog').close();select('Track')}
+$('#play').innerHTML=icon('Pause');$('#play').onclick=function(){playing=!playing;this.innerHTML=icon(playing?'Pause':'Play');this.setAttribute('aria-label',playing?'Pause':'Play')}
+$('#speed').onclick=function(){speed=speed==1?2:speed==2?4:1;this.textContent=speed+'×'}
+const world=([x,y])=>[(x-W/2)/z+X,(y-H/2+22)/z+Y],pt=e=>[e.clientX,e.clientY];
+c.onwheel=e=>{e.preventDefault();zoom(z*Math.exp(-e.deltaY*.001))}
+function snap(p){let best=22/z+3,out=p;for(let r of state.lines)if(!r.loop)for(let a of [r.p[0],r.p.at(-1)])if(dist(p,a)<best){out=a;best=dist(p,a)}return out}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);touch.set(e.pointerId,pt(e));if(touch.size>1){stroke=[];pinch=dist(...touch.values());return}let p=world(pt(e));stroke=[mode=='Track'?snap(p):p]}
+c.onpointermove=e=>{let a=touch.get(e.pointerId);if(!a)return;let b=pt(e);touch.set(e.pointerId,b);if(touch.size>1){let d=dist(...touch.values());if(pinch)zoom(z*d/pinch);pinch=d;return}if(mode=='Move'){X-=(b[0]-a[0])/z;Y-=(b[1]-a[1])/z}else if(mode=='Track'&&stroke.length&&dist(world(b),stroke.at(-1))>9)stroke.push(world(b))}
+c.onpointercancel=e=>{touch.delete(e.pointerId);stroke=[]}
+c.onpointerup=e=>{touch.delete(e.pointerId);let p=world(pt(e)),s=stroke;stroke=[];if(!s.length||mode=='Move')return;
+if(mode=='Track'){if(s.length>5&&dist(s[0],p)<25/z)p=s[0];else p=snap(p);if(dist(p,s.at(-1))>0)s.push(p);let a=smooth(s);if(s.length<2||route(a).len<52)return hint('Draw a longer stretch of track');remember();
+for(let r of [...state.lines])if(!r.loop){let b=r.p;if(a[0]===b[0])a=b.slice().reverse().concat(a.slice(1));else if(a[0]===b.at(-1))a=b.concat(a.slice(1));else if(a.at(-1)===b[0])a=a.concat(b.slice(1));else if(a.at(-1)===b.at(-1))a=a.concat(b.slice().reverse().slice(1));else continue;state.lines.splice(state.lines.indexOf(r),1)}
+state.lines.push(route(a));hint('Train ready • Add a farm and a town nearby')}
+else if(mode=='Erase'){let i=state.places.findIndex(([k,x,y])=>dist(p,[x,y])<32);let j=state.lines.findIndex(r=>r.p.some(a=>dist(a,p)<20/z+5));if(i<0&&j<0)return hint('Tap closer to the item');remember();if(i>=0)state.places.splice(i,1);else state.lines.splice(j,1)}
+else{if(state.places.some(([k,x,y])=>dist(p,[x,y])<44))return hint('Leave a little more space');remember();state.places.push([mode,...p]);if(mode!='Trees'&&!state.lines.some(r=>r.p.some(a=>dist(a,p)<76)))hint('Build track inside the dotted circle')}
+save()}
+function box(x,y,w,h,f,r=0){g.fillStyle=f;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
+function dot(x,y,r,f){g.fillStyle=f;g.beginPath();g.arc(x,y,r,0,T);g.fill()}
+function path(a,f,w){g.beginPath();for(let p of a)g.lineTo(...p);if(w){g.lineWidth=w;g.strokeStyle=f;g.stroke()}else{g.fillStyle=f;g.fill()}}
+function at(x,y,t,fn){g.save();g.translate(x,y);g.rotate(t);fn();g.restore()}
+function pine(x,y,s){at(x,y,0,()=>{g.scale(s,s);dot(3,0,7,'#456f3d44');box(-1,-7,3,9,'#775238');for(let i of [0,6]){path([[-8,-3-i],[0,-18-i],[8,-3-i]],'#276747');path([[-8,-3-i],[0,-18-i],[0,-5-i]],i?'#66ad57':'#499654')}})}
+function grove(x,y){pine(x-11,y+3,.86);pine(x+7,y-1,1.14);pine(x+1,y+10,.8)}
+function house(x,y,s,color){at(x,y,0,()=>{g.scale(s,s);box(-10,-6,25,19,'#36533844',4);box(-11,-8,22,17,'#fff1bf');box(1,-8,10,17,'#debd89');box(-8,1,5,8,'#655042');box(4,0,4,5,'#497485');path([[-14,-4],[-6,-16],[8,-16],[14,-4]],'#754535');path([[-14,-6],[-6,-17],[8,-17],[14,-6]],color);box(4,-20,4,7,'#825a44')})}
+function place([k,x,y]){if(k=='Trees')return grove(x,y);at(x,y,0,()=>{
+if(mode=='Town'||mode=='Farm'){g.setLineDash([4,4]);g.beginPath();g.arc(0,0,76,0,T);g.strokeStyle='#fff9db';g.lineWidth=1.5;g.stroke();g.setLineDash([])}
+box(-30,-18,60,37,'#cdb579',10);
+if(k=='Farm'){box(-34,-25,32,40,'#efd66d',4);for(let i=-31;i<0;i+=5)box(i,-23,2,36,'#cfa548');box(18,-22,11,30,'#e2ded2',5);dot(23,-21,6,'#78939a');house(5,0,1.2,'#c64131');box(-7,-5,24,15,'#cd4835');box(-1,-2,11,12,'#81332b');path([[-1,-2],[10,10],[10,-2],[-1,10],[-1,-2],[10,-2]],'#fff4ca',1.6)}
+else{pine(-26,2,1.1);house(-10,-8,1,'#587b8c');house(14,-5,1.1,'#b94b36');house(-5,9,1,'#d96946');pine(23,13,.83)}
+box(-23,16,46,16,'#284738',6);g.font='bold 10px system-ui';g.fillStyle='#fffde0';g.textAlign='center';g.fillText(k,0,27)})}
+function land(){let [a,b]=world([0,0]),[u,v]=world([W,H]);box(a,b,u-a,v-b,'#adda80');let rand=(x,y)=>{let t=Math.sin(x*43+y*17)*4312;return t-Math.floor(t)}
+for(let i=Math.floor(a/55)-1;i<u/55+1;i++)for(let j=Math.floor(b/55)-1;j<v/55+1;j++){let x=i*55+rand(i,j)*42,y=j*55+rand(j,i)*42;dot(x,y,36,'#619c3512');for(let n=0;n<6;n++){let h=x+rand(n+i,j)*38,k=y+rand(j+n,i)*40;path([[h-2,k-2],[h,k],[h+2,k-3]],'#78b958',1);if(n==2)dot(h,k,1.6,'#fff4a7')}}
+let river=[];for(let x=Math.floor(a/6)*6-24;x<u+30;x+=6)river.push([x,-14+Math.sin(x/69)*33+Math.sin(x/29)*6]);for(let [w,f] of [[49,'#82bb65'],[41,'#f2db99'],[34,'#50b2c3'],[28,'#71d3de']])path(river,f,w);g.setLineDash([7,15,13,22]);path(river,'#b0edf0',1.5);g.setLineDash([]);
+for(let i=Math.floor(a/79)-1;i<u/79+1;i++)for(let j=Math.floor(b/74)-1;j<v/74+1;j++){let x=i*79+rand(i,j)*42,y=j*74+rand(j,i)*40;if((Math.abs(x)>155||Math.abs(y)>210)&&Math.abs(y)>55&&rand(i+7,j)>.35)grove(x,y)}
+for(let p of [[-155,-140],[-140,-123],[144,-86],[154,113],[-144,159],[90,-200],[-77,211],[-16,-207],[149,180],[-152,71]])grove(...p)}
+function track(r){path(r.p,'#6b573f77',16);path(r.p,'#ad946e',13);g.setLineDash([3,4]);path(r.p,'#634631',15);g.setLineDash([]);path(r.p,'#343f40',10);path(r.p,'#e7e4cf',8);path(r.p,'#70543e',5);if(!r.loop&&mode=='Track')for(let p of [r.p[0],r.p.at(-1)]){dot(...p,7,'#214941');dot(...p,4,'#fff4c7')}}
+function train(r,i,dt){if(playing){r.d+=dt*47*speed*r.dir;if(r.loop)r.d%=r.len;else if(r.d>=r.len||r.d<=0){r.d=Math.max(0,Math.min(r.d,r.len));r.dir*=-1}}
+let [x,y,t]=position(r,r.d);
+if(playing){let close=state.places.filter(([k,a,b])=>dist([a,b],[x,y])<76);if(!close.length)r.stop=null;else if(!close.some(p=>p.join()==r.stop)){let p=close.find(([k])=>k==(r.cargo?'Town':'Farm'));if(p){r.stop=p.join();r.cargo=!r.cargo;if(!r.cargo){state.score++;score();r.pop=clock;save()}}}}
+let base=r.loop?r.d:38+r.d*(r.len-38)/r.len;
+for(let n=2;n>=0;n--){let [a,b,h]=position(r,base-19*n);at(a,b,h,()=>{box(-10,-6,21,15,'#24392d55',3);box(-10,-7,20,14,'#263538',3);if(n){box(-8,-6,16,12,'#99542e',1);box(-6,-4,12,8,'#573a29');if(r.cargo)for(let j of [-6,1]){box(j,-4,6,8,'#ffd267');box(j+2,-4,1,8,'#b47731')}}else{box(-6,-6,15,12,'#d13d31',3);box(-2,-4,10,8,'#364349',3);box(-10,-8,10,16,'#9e2824',2);box(-9,-7,8,13,'#ed5140',2);dot(5,0,3,'#17292a');box(9,-5,2,10,'#ffce5f');box(-2,-5,2,10,'#ffcf64')}})}
+for(let j=0;j<4;j++){let q=(clock*1.5+j/4)%1,[a,b]=position(r,base-q*23*r.dir);dot(a+q*8,b-q*29,2+q*5,'rgba(255,255,245,'+(.86-q*.84)+')')}
+if(clock>=r.pop&&clock-r.pop<1.3){g.fillStyle='#153e33';g.font='bold 16px system-ui';g.textAlign='center';g.fillText('+1',x,y-20-(clock-r.pop)*15)}}
+let last=0;function frame(now){let dt=Math.min(.06,(now-last)/1000);last=now;if(playing)clock+=dt;g.save();g.translate(W/2,H/2-22);g.scale(z,z);g.translate(-X,-Y);g.lineJoin='round';land();state.lines.forEach(track);state.places.forEach(place);state.lines.forEach((r,i)=>train(r,i,dt));if(stroke.length&&mode=='Track'){path(stroke,'#185047',10);g.setLineDash([4,4]);path(stroke,'#fff6d2',5);dot(...stroke[0],6,'white')}g.restore();requestAnimationFrame(frame)}requestAnimationFrame(frame)
+</script></body></html>

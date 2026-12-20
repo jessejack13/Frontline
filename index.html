@@ -38,7 +38,7 @@
 <script>
 'use strict';
 const W=30,H=30,HQ={x:W/2-1,y:H/2-1},ENTRY={x:HQ.x,y:0},N= W*H;
-const D={wall:{name:'Wall',g:8,l:22,hp:150,icon:'W'},mg:{name:'Machine gun',g:45,l:55,hp:105,damage:9,rate:.42,range:3.1,icon:'MG'},cannon:{name:'Cannon',g:70,l:85,hp:125,damage:37,rate:1.4,range:3.5,icon:'C'},rocket:{name:'Rocket',g:100,l:100,hp:100,damage:32,rate:1.7,range:4.3,icon:'R'},shock:{name:'Shock tower',g:125,l:50,hp:100,rate:2,range:1.5,icon:'⚡'},mine:{name:'Gold mine',g:25,l:65,hp:80,income:'gold',amount:3.325,icon:'G'},mill:{name:'Lumber mill',g:25,l:45,hp:80,income:'wood',amount:2.85,icon:'L'},oil:{name:'Refinery',g:40,l:70,hp:85,income:'oil',amount:2,icon:'O'},barracks:{name:'Barracks',g:35,l:70,hp:110,icon:'B'},factory:{name:'Factory',g:65,l:100,hp:130,icon:'F'}};
+const D={wall:{name:'Wall',g:9,l:24,hp:150,icon:'W'},mg:{name:'Machine gun',g:45,l:55,hp:105,damage:9,rate:.42,range:3.1,icon:'MG'},cannon:{name:'Cannon',g:70,l:85,hp:125,damage:37,rate:1.4,range:3.5,icon:'C'},rocket:{name:'Rocket',g:100,l:100,hp:100,damage:32,rate:1.7,range:4.3,icon:'R'},shock:{name:'Shock tower',g:125,l:50,hp:100,rate:2,range:1.5,icon:'⚡'},mine:{name:'Gold mine',g:25,l:65,hp:80,income:'gold',amount:3.325,icon:'G'},mill:{name:'Lumber mill',g:25,l:45,hp:80,income:'wood',amount:2.85,icon:'L'},oil:{name:'Refinery',g:40,l:70,hp:85,income:'oil',amount:2,icon:'O'},barracks:{name:'Barracks',g:35,l:70,hp:110,icon:'B'},factory:{name:'Factory',g:65,l:100,hp:130,icon:'F'}};
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
 const state={};let chosen='mg',selected=-1,zoom=1,panX=0,panY=0,scale=1,ox=0,oy=0,drawW=0,drawH=0;let message='';const keys=Object.keys(D);const idx=(x,y)=>y*W+x;const pos=i=>({x:i%W,y:Math.floor(i/W)});const hqCells=[HQ.y,HQ.y+1].flatMap(y=>[idx(HQ.x,y),idx(HQ.x+1,y)]),entry=idx(ENTRY.x,ENTRY.y);const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 let mode=null;
@@ -118,6 +118,7 @@ $('menu').onclick=()=>{
 };
 $('pace').onchange=()=>{state.speed=Number($('pace').value);update();};
 function reset(){
+  roamField=null;
   const level=levels[mode]||1;
   setupBases(level);
   $('modeTitle').textContent=(mode||'Roam')+' · Level '+level;
@@ -125,13 +126,46 @@ function reset(){
   Object.assign(state,{level,gold:300,wood:320,oil:0,hp:600,phase:'build',wave:0,completed:0,buildings:Array(N).fill(null),enemies:[],troops:[],queue:[],shots:[],spawn:0,spawnTotal:0,spawnClock:0,speed:Number($('pace').value),elapsed:0,faction:$('faction').value,points:0});chosen='mg';selected=-1;zoom=1;panX=panY=0;message=mode==='Path'?'Build alongside the marked lane. Enemies follow it to HQ.':'Build defenses, then start the wave. Leave a path to HQ.';$('finish').style.display='none';update();}
 const shockDuration=l=>[.5,.75,1,1.25,1.5,1.75,2,2.25,2.5,3][l-1];const shockTargets=l=>l>=10?5:l>=9?4:l>=7?3:l>=5?2:1;const levelCap=b=>b.type==='shock'?10:3;
 function maxHP(b){return Math.round(D[b.type].hp*(1+.35*(b.level-1))*(state.faction==='blue'?1.02:1));}
-function fieldDistances(){if(mode==='Path')return lane;let d=Array(N).fill(Infinity),q=[...hqCells];for(const i of q)d[i]=0;for(let a=0;a<q.length;a++){for(const j of neighbors(q[a])){if(d[j]!==Infinity||state.buildings[j])continue;d[j]=d[q[a]]+1;q.push(j);}}return d;}
+let roamField=null;
+function fieldDistances(){
+  if(mode==='Path')return lane;
+  if(roamField)return roamField;
+  const cost=Array(N).fill(1);
+  state.buildings.forEach((b,i)=>{
+    if(!b)return;
+    const t=D[b.type];
+    if(!t.range)return;
+    const shock=b.type==='shock',range=t.range+(shock?0:.15*(b.level-1));
+    // Roughly one extra tile of travel per tile under one basic gun.
+    const risk=shock ? .6*shockDuration(b.level)/t.rate :
+      t.damage*(1+.45*(b.level-1))*(state.faction==='red'?1.02:1)/t.rate/20;
+    const p=pos(i);
+    for(let j=0;j<N;j++)if(dist(p,pos(j))<=range)cost[j]+=risk;
+  });
+  // Reverse Dijkstra. Each score includes the cost of entering that square.
+  const d=Array(N).fill(Infinity),open=[...hqCells];
+  for(const i of open)d[i]=0;
+  while(open.length){
+    let k=0;
+    for(let j=1;j<open.length;j++)if(d[open[j]]<d[open[k]])k=j;
+    const i=open.splice(k,1)[0];
+    for(const j of neighbors(i)){
+      if(state.buildings[j]||d[j]<=d[i]+cost[j])continue;
+      if(!Number.isFinite(d[j]))open.push(j);
+      d[j]=d[i]+cost[j];
+    }
+  }
+  return roamField=d;
+}
+function nextStep(i,d){
+  return neighbors(i).filter(j=>!state.buildings[j]&&d[j]<d[i]).sort((a,b)=>d[a]-d[b])[0];
+}
 function neighbors(i){const {x,y}=pos(i);return [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([a,b])=>a>=0&&a<W&&b>=0&&b<H).map(([a,b])=>idx(a,b));}
 function canPay(g,l=0,o=0){return state.gold+1e-6>=g&&state.wood+1e-6>=l&&state.oil+1e-6>=o}function pay(g,l=0,o=0){state.gold-=g;state.wood-=l;state.oil-=o;}function say(s){message=s;update();}
-function place(i){if(i<0||i>=N)return;if(state.buildings[i]){selected=i;chosen='';say('Selected '+D[state.buildings[i].type].name+'.');return;}selected=-1;if(state.phase!=='build'||!chosen){say('Choose a building during the construction phase.');return;}if(bases.includes(i)||hqCells.includes(i)){say('The enemy entrance and headquarters must stay clear.');return;}if(mode==='Path'&&Number.isFinite(lane[i]))return say('Build beside the fixed path.');let d=D[chosen];if(!canPay(d.g,d.l)){say('Not enough gold or lumber.');return;}let b={type:chosen,level:1,hp:0,cool:0};b.hp=maxHP(b);state.buildings[i]=b;const distances=fieldDistances();if(bases.some(start=>!Number.isFinite(distances[start]))){state.buildings[i]=null;say('Leave an open route from each scheduled entrance to HQ.');return;}pay(d.g,d.l);say(d.name+' built.');}
+function place(i){if(i<0||i>=N)return;if(state.buildings[i]){selected=i;chosen='';say('Selected '+D[state.buildings[i].type].name+'.');return;}selected=-1;if(state.phase!=='build'||!chosen){say('Choose a building during the construction phase.');return;}if(bases.includes(i)||hqCells.includes(i)){say('The enemy entrance and headquarters must stay clear.');return;}if(mode==='Path'&&Number.isFinite(lane[i]))return say('Build beside the fixed path.');let d=D[chosen];if(!canPay(d.g,d.l)){say('Not enough gold or lumber.');return;}let b={type:chosen,level:1,hp:0,cool:0};b.hp=maxHP(b);state.buildings[i]=b;roamField=null;const distances=fieldDistances();if(bases.some(start=>!Number.isFinite(distances[start]))){state.buildings[i]=null;roamField=null;say('Leave an open route from each scheduled entrance to HQ.');return;}pay(d.g,d.l);say(d.name+' built.');}
 function selectedBuilding(){return state.buildings[selected]||null;}function costUpgrade(b){let d=D[b.type];return [Math.ceil(d.g*.65*b.level),Math.ceil(d.l*.8*b.level)];}
-function upgrade(){let b=selectedBuilding();if(!b||state.phase!=='build'||b.level>=levelCap(b))return;let [g,l]=costUpgrade(b);if(!canPay(g,l))return say('Not enough resources to upgrade.');pay(g,l);let old=maxHP(b);b.level++;b.hp=Math.min(maxHP(b),b.hp+maxHP(b)-old);say('Upgraded to level '+b.level+'.');}
-function sell(){let b=selectedBuilding();if(!b||state.phase!=='build')return;let d=D[b.type];state.gold+=Math.floor(d.g*.5);state.wood+=Math.floor(d.l*.5);state.buildings[selected]=null;selected=-1;say('Building sold for half its base cost.');}
+function upgrade(){let b=selectedBuilding();if(!b||state.phase!=='build'||b.level>=levelCap(b))return;let [g,l]=costUpgrade(b);if(!canPay(g,l))return say('Not enough resources to upgrade.');pay(g,l);let old=maxHP(b);b.level++;roamField=null;b.hp=Math.min(maxHP(b),b.hp+maxHP(b)-old);say('Upgraded to level '+b.level+'.');}
+function sell(){let b=selectedBuilding();if(!b||state.phase!=='build')return;let d=D[b.type];state.gold+=Math.floor(d.g*.5);state.wood+=Math.floor(d.l*.5);state.buildings[selected]=null;roamField=null;selected=-1;say('Building sold for half its base cost.');}
 function repair(){let b=selectedBuilding();if(!b||state.phase!=='build')return;let l=Math.ceil((maxHP(b)-b.hp)/5);if(!canPay(0,l))return say('Not enough lumber for repair.');pay(0,l);b.hp=maxHP(b);say('Building repaired.');}
 function has(type){return state.buildings.some(b=>b&&b.type===type)}
 function train(type){if(state.phase!=='wave')return;let {g,o,time,source}=units[type];if(!has(source))return say('Build a ' +source+' first.');if(state.queue.length>=5)return say('Training queue is full.');if(!canPay(g,0,o))return say('Not enough resources.');pay(g,0,o);let total=time*(state.faction==='yellow'?.98:1);state.queue.push({type,left:total,total});say('Queued '+type+'.');}
@@ -147,9 +181,9 @@ function fire(a,b,damage,color){b.hp-=damage;state.shots.push({x:a.x,y:a.y,tx:b.
 function tick(dt){if(state.phase!=='wave')return;state.elapsed+=dt;let inc=state.faction==='green'?1.02:1,atk=state.faction==='red'?1.02:1;state.buildings.forEach(b=>{if(b&&D[b.type].income)state[D[b.type].income]+=D[b.type].amount*(1+.65*(b.level-1))*dt*inc;});state.spawnClock-=dt;if(state.spawn<state.spawnTotal&&state.spawnClock<=0){spawnEnemy();state.spawnClock=1.0;}
 let q=state.queue[0];if(q&&has(units[q.type].source)){q.left-=dt;if(q.left<=0){let {hp}=units[q.type];state.troops.push({type:q.type,x:HQ.x+.5,y:HQ.y-.5,hp,max:hp,cool:0});state.queue.shift();}}
 let paths=fieldDistances();for(let e of state.enemies){if(e.hp<=0)continue;e.attack-=dt;e.slow=Math.max(0,(e.slow||0)-dt);if(hqCells.includes(e.cell)){if(e.attack<=0){state.hp-=e.hqHit;e.attack=e.hqRate;}continue;}
-let p=pos(e.cell);if(e.target===null||state.buildings[e.target]){let best=neighbors(e.cell).filter(i=>!state.buildings[i]&&paths[i]<paths[e.cell]).sort((a,b)=>paths[a]-paths[b])[0];e.target=best??null;}
+let p=pos(e.cell);if(e.target===null||state.buildings[e.target]){let best=nextStep(e.cell,paths);e.target=best??null;}
 if(e.target!==null){let t=pos(e.target),dx=t.x+.5-e.x,dy=t.y+.5-e.y,m=Math.hypot(dx,dy),step=e.speed*(e.slow>0?.4:1)*dt;if(m<=step){e.x=t.x+.5;e.y=t.y+.5;e.cell=e.target;e.target=null;}else{e.x+=dx/m*step;e.y+=dy/m*step;}}
-if(e.attack<=0){let nearby=state.troops.find(t=>t.hp>0&&dist(e,t)<.8);if(nearby){nearby.hp-=e.damage;e.attack=e.rate;}else{let bidx=neighbors(e.cell).find(i=>state.buildings[i]&&dist(e,{x:pos(i).x+.5,y:pos(i).y+.5})<1.15);if(bidx!==undefined){let b=state.buildings[bidx];b.hp-=e.buildingHit;if(b.hp<=0)state.buildings[bidx]=null;e.attack=e.buildingRate;}}}}
+if(e.attack<=0){let nearby=state.troops.find(t=>t.hp>0&&dist(e,t)<.8);if(nearby){nearby.hp-=e.damage;e.attack=e.rate;}else{let bidx=neighbors(e.cell).find(i=>state.buildings[i]&&dist(e,{x:pos(i).x+.5,y:pos(i).y+.5})<1.15);if(bidx!==undefined){let b=state.buildings[bidx];b.hp-=e.buildingHit;if(b.hp<=0){state.buildings[bidx]=null;roamField=null;}e.attack=e.buildingRate;}}}}
 state.buildings.forEach((b,i)=>{if(!b)return;let d=D[b.type];if(!d.damage&&b.type!=='shock')return;b.cool-=dt;if(b.cool>0)return;let p=pos(i),a={x:p.x+.5,y:p.y+.5};let es=state.enemies.filter(e=>e.hp>0&&dist(a,e)<=d.range+(b.type==='shock'?0:.15*(b.level-1))).sort((a,b)=>paths[a.cell]-paths[b.cell]);if(!es.length)return;if(b.type==='shock'){es.sort((a,b)=>(a.slow||0)-(b.slow||0)||paths[a.cell]-paths[b.cell]);for(let e of es.slice(0,shockTargets(b.level))){e.slow=Math.max(e.slow||0,shockDuration(b.level));state.shots.push({x:a.x,y:a.y-.32,tx:e.x,ty:e.y,t:.22,color:'#a5edff',shock:true});}b.cool=d.rate;return;}let damage=d.damage*(1+.45*(b.level-1))*atk;fire(a,es[0],damage,b.type==='rocket'?'#ffbe6e':'#f6e6a7');if(b.type==='rocket')for(let e of state.enemies)if(e!==es[0]&&e.hp>0&&dist(e,es[0])<.9)e.hp-=damage*.45;b.cool=d.rate;});
 for(let t of state.troops){if(t.hp<=0)continue;t.cool-=dt;let e=state.enemies.filter(e=>e.hp>0).sort((a,b)=>dist(t,a)-dist(t,b))[0];if(!e)continue;let {range,speed,damage,rate}=units[t.type],m=dist(t,e);if(m>range){let dx=(e.x-t.x)/m*speed*dt,dy=(e.y-t.y)/m*speed*dt;let pass=(x,y)=>{let ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&ix<W&&iy>=0&&iy<H&&!state.buildings[idx(ix,iy)];};if(pass(t.x+dx,t.y+dy)){t.x+=dx;t.y+=dy;}else if(pass(t.x+dx,t.y))t.x+=dx;else if(pass(t.x,t.y+dy))t.y+=dy;}else if(t.cool<=0){fire(t,e,damage*atk,'#b2e8fd');t.cool=rate;}}
 let dead=state.enemies.filter(e=>e.hp<=0).length;state.gold+=dead*(2+state.wave*.3)*inc;state.enemies=state.enemies.filter(e=>e.hp>0);state.troops=state.troops.filter(t=>t.hp>0);state.shots=state.shots.filter(s=>(s.t-=dt)>0);if(state.hp<=0){state.hp=0;end(false);}else if(state.spawn>=state.spawnTotal&&!state.enemies.length)finishWave();}
@@ -162,7 +196,7 @@ const colors={red:'#e36d61',green:'#91d278',blue:'#83baff',yellow:'#f0ce5f'};
 function geometry(){let r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);drawW=r.width;drawH=r.height;if(canvas.width!==Math.round(drawW*dpr)||canvas.height!==Math.round(drawH*dpr)){canvas.width=Math.round(drawW*dpr);canvas.height=Math.round(drawH*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(drawW/W,drawH/H)*zoom;let mx=Math.max(0,(W*scale-drawW)/2),my=Math.max(0,(H*scale-drawH)/2);panX=clamp(panX,-mx,mx);panY=clamp(panY,-my,my);ox=(drawW-W*scale)/2+panX;oy=(drawH-H*scale)/2+panY;}
 function render(){geometry();ctx.clearRect(0,0,drawW,drawH);ctx.fillStyle='#23372c';ctx.fillRect(0,0,drawW,drawH);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);ctx.lineWidth=.025;for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=(x+y)%2?'#4b6746':'#506d49';ctx.fillRect(x,y,1,1);ctx.strokeStyle='#3b563c';if($('grid').checked)ctx.strokeRect(x,y,1,1);}
 if(mode==='Path'){ctx.fillStyle='#877c58';for(const road of planned)for(const cell of road){ctx.fillStyle=roads.includes(road)?'#877c58':'#686e50';let p=pos(cell);ctx.fillRect(p.x,p.y,1,1);}}
-const distances=fieldDistances();for(const start of entrances){let d=distances,i=start,guard=0;const origin=pos(start);ctx.beginPath();ctx.moveTo(origin.x+.5,origin.y+.5);while(!hqCells.includes(i)&&guard++<N){let n=neighbors(i).find(n=>d[n]<d[i]);if(n===undefined)break;i=n;let p=pos(i);ctx.lineTo(p.x+.5,p.y+.5);}ctx.strokeStyle=state.phase==='build'?'#d5ce8b':'#9f9d70';ctx.lineWidth=.075;ctx.setLineDash([.12,.15]);ctx.stroke();ctx.setLineDash([]);}
+const distances=fieldDistances();for(const start of entrances){let d=distances,i=start,guard=0;const origin=pos(start);ctx.beginPath();ctx.moveTo(origin.x+.5,origin.y+.5);while(!hqCells.includes(i)&&guard++<N){let n=nextStep(i,d);if(n===undefined)break;i=n;let p=pos(i);ctx.lineTo(p.x+.5,p.y+.5);}ctx.strokeStyle=state.phase==='build'?'#d5ce8b':'#9f9d70';ctx.lineWidth=.075;ctx.setLineDash([.12,.15]);ctx.stroke();ctx.setLineDash([]);}
 function label(t,x,y,size=.30,col='#eff7df'){ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(t,x,y);}
 function health(x,y,hp,max){ctx.fillStyle='#28302c';ctx.fillRect(x-.37,y-.43,.74,.065);ctx.fillStyle=hp/max>.4?'#b9ed87':'#f07865';ctx.fillRect(x-.37,y-.43,.74*clamp(hp/max,0,1),.065);}
 for(const base of bases){
@@ -209,7 +243,7 @@ function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)
         d.damage?fmt(d.damage*(1+.45*(level-1)))+' / '+fmt(d.range+.15*(level-1)):'–';
       rows.push([level,g,l,Math.round(d.hp*(1+.35*(level-1))),effect]);
     }
-    const note=d.income?'Produces '+d.income+' during combat.':type==='shock'?'Slows movement by 60% within 1.5 tiles every 2 seconds.':d.damage?'Fires every '+d.rate+' seconds.'+(type==='rocket'?' Deals 45% splash damage within 0.9 tiles.':''):type==='wall'?'Redirects Roam enemies.':'Unlocks '+(type==='factory'?'tanks':'infantry')+'. Upgrades raise building HP only.';
+    const note=d.income?'Produces '+d.income+' during combat.':type==='shock'?'Slows movement by 60% within 1.5 tiles every 2 seconds.':d.damage?'Fires every '+d.rate+' seconds.'+(type==='rocket'?' Deals 45% splash damage within 0.9 tiles.':''):type==='wall'?'Roam enemies weigh distance and tower fire. Use walls to funnel them through a gap.':'Unlocks '+(type==='factory'?'tanks':'infantry')+'. Upgrades raise building HP only.';
     upgrades.push('<p><b>'+d.name+'</b><br>'+note+'</p>'+table(['Lv','G','L','HP',d.income?'Output':type==='shock'?'Time × targets':d.damage?'Hit / range':''],rows));
   }
   $('faqPanel').innerHTML='<h2>FAQs</h2><p>'+(mode||'Roam')+' · Level '+level+' · 30 × 30</p>'+
@@ -225,5 +259,5 @@ function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)
 }
 
 const pointers=new Map();let gesture=null;function xy(e){let r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);let p=xy(e);pointers.set(e.pointerId,p);if(pointers.size===1)gesture={start:p,last:p,moved:false};else if(pointers.size===2){let a=[...pointers.values()];gesture={pinch:Math.max(1,dist(a[0],a[1])),z:zoom,moved:true};}});canvas.addEventListener('pointermove',e=>{if(!pointers.has(e.pointerId))return;let p=xy(e);pointers.set(e.pointerId,p);if(pointers.size===2&&gesture.pinch){let a=[...pointers.values()];zoom=clamp(gesture.z*dist(a[0],a[1])/gesture.pinch,1,2.8);}else if(pointers.size===1&&gesture.last){if(dist(p,gesture.start)>7)gesture.moved=true;if(gesture.moved){panX+=p.x-gesture.last.x;panY+=p.y-gesture.last.y;}gesture.last=p;}});canvas.addEventListener('pointerup',e=>{let p=xy(e);if(pointers.size===1&&gesture&&!gesture.moved){let x=Math.floor((p.x-ox)/scale),y=Math.floor((p.y-oy)/scale);if(x>=0&&x<W&&y>=0&&y<H)place(idx(x,y));}pointers.delete(e.pointerId);if(!pointers.size)gesture=null;});canvas.addEventListener('pointercancel',()=>{pointers.clear();gesture=null;});canvas.addEventListener('wheel',e=>{e.preventDefault();zoom=clamp(zoom+(e.deltaY<0?.15:-.15),1,2.8);},{passive:false});
-$('plus').onclick=()=>zoom=clamp(zoom+.25,1,2.8);$('minus').onclick=()=>zoom=clamp(zoom-.25,1,2.8);$('upgrade').onclick=upgrade;$('sell').onclick=sell;$('repair').onclick=repair;$('inf').onclick=()=>train('inf');$('tank').onclick=()=>train('tank');$('start').onclick=startWave;$('speed').onclick=()=>{state.speed=state.speed===1?2:1;$('pace').value=String(state.speed);update();};$('restart').onclick=()=>{if(confirm('Restart this battle?'))reset();};$('again').onclick=reset;$('faction').onchange=()=>{state.faction=$('faction').value;update();};reset();let last=performance.now(),ui=0;function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if($('battle').hidden){requestAnimationFrame(frame);return;}for(let n=0;n<state.speed;n++)tick(dt);render();if(now-ui>150){update();ui=now;}requestAnimationFrame(frame);}requestAnimationFrame(frame);
+$('plus').onclick=()=>zoom=clamp(zoom+.25,1,2.8);$('minus').onclick=()=>zoom=clamp(zoom-.25,1,2.8);$('upgrade').onclick=upgrade;$('sell').onclick=sell;$('repair').onclick=repair;$('inf').onclick=()=>train('inf');$('tank').onclick=()=>train('tank');$('start').onclick=startWave;$('speed').onclick=()=>{state.speed=state.speed===1?2:1;$('pace').value=String(state.speed);update();};$('restart').onclick=()=>{if(confirm('Restart this battle?'))reset();};$('again').onclick=reset;$('faction').onchange=()=>{state.faction=$('faction').value;roamField=null;update();};reset();let last=performance.now(),ui=0;function frame(now){let dt=Math.min(.05,(now-last)/1000);last=now;if($('battle').hidden){requestAnimationFrame(frame);return;}for(let n=0;n<state.speed;n++)tick(dt);render();if(now-ui>150){update();ui=now;}requestAnimationFrame(frame);}requestAnimationFrame(frame);
 </script></body></html>

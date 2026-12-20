@@ -68,25 +68,84 @@ $('advance').onclick=()=>{
   levels[mode]++;reset();window.scrollTo(0,0);
 };
 const lane=Array(N).fill(Infinity);
-const route=[entry];
-for(const [x,y] of [[ENTRY.x,4],[21,4],[21,9],[HQ.x,9],[HQ.x,HQ.y]]){
-  let p=pos(route.at(-1));
-  while(p.x!==x||p.y!==y){
-    p.x+=Math.sign(x-p.x);p.y+=Math.sign(y-p.y);
-    route.push(idx(p.x,p.y));
+const ridges=new Set();
+function rotatePoint(x,y,n){
+  while(n-->0)[x,y]=[W-y,x];
+  return {x,y};
+}
+const cellAt=p=>idx(Math.floor(p.x),Math.floor(p.y));
+function makeRoad(level,n){
+  const shape=(level-1+n)%3,sign=(level+n)%2?1:-1;
+  const points=[];
+  for(let k=0;k<=140;k++){
+    const f=k/140;
+    const bend=[3.6*Math.sin(2*Math.PI*f),5*Math.sin(Math.PI*f),3*Math.sin(3*Math.PI*f)][shape];
+    const offset=sign*bend*Math.min(1,(1-f)*2);
+    points.push(rotatePoint(14.5+offset,.5+14*f,n));
+  }
+  return points;
+}
+function makeTerrain(){
+  ridges.clear();
+  for(const road of planned){
+    for(const [k,side] of [[30,-1],[60,1],[90,-1],[60,-1]]){
+      const p=road[k],q=road[k+1],angle=Math.atan2(q.y-p.y,q.x-p.x);
+      for(const along of [-.7,0,.7]){
+        const i=cellAt({x:p.x+along*Math.cos(angle)-side*1.65*Math.sin(angle),
+          y:p.y+along*Math.sin(angle)+side*1.65*Math.cos(angle)});
+        if(!Number.isFinite(lane[i])&&!hqCells.includes(i))ridges.add(i);
+      }
+    }
   }
 }
+function clearShot(a,b){
+  if(mode!=='Path')return true;
+  for(const i of ridges){
+    const p=pos(i);
+    let lo=0,hi=1;
+    for(const axis of ['x','y']){
+      const v=b[axis]-a[axis],start=p[axis]-a[axis];
+      if(!v){if(start>0||start+1<0){hi=-1;break;}continue;}
+      const u=start/v,w=(start+1)/v;
+      lo=Math.max(lo,Math.min(u,w));hi=Math.min(hi,Math.max(u,w));
+    }
+    if(lo<=hi)return false;
+  }
+  return true;
+}
+function followRoad(e,step){
+  while(step>0&&e.cursor<e.road.length){
+    const p=e.road[e.cursor],m=dist(e,p);
+    if(m>step){e.x+=(p.x-e.x)*step/m;e.y+=(p.y-e.y)*step/m;break;}
+    e.x=p.x;e.y=p.y;step-=m;e.cursor++;
+  }
+  e.cell=cellAt(e);
+}
+
+
+
+
+
+
+
 const directions=['North','East','South','West'],unlockWaves=[1,4,7,9];
-const lanes=[route];
-while(lanes.length<4)lanes.push(lanes.at(-1).map(cell=>{const {x,y}=pos(cell);return idx(W-1-y,x)}));
+
+
 let entrances=[],roads=[],bases=[],planned=[];
 function setupBases(level,wave=1){
-  planned=lanes.slice(0,level>=9?4:level>=6?3:level>=3?2:1);
-  bases=planned.map(road=>road[0]);
+  planned=Array.from({length:level>=9?4:level>=6?3:level>=3?2:1},(_,n)=>makeRoad(level,n));
+  bases=planned.map(road=>cellAt(road[0]));
   roads=planned.filter((road,i)=>wave>=unlockWaves[i]);
   entrances=bases.slice(0,roads.length);
   lane.fill(Infinity);
-  planned.forEach(road=>road.forEach((cell,i)=>lane[cell]=road.length-1-i));
+  ridges.clear();
+  if(mode!=='Path')return;
+  for(const road of planned)road.forEach((p,k)=>{
+    for(let y=Math.floor(p.y-.44);y<=Math.floor(p.y+.44);y++)
+      for(let x=Math.floor(p.x-.44);x<=Math.floor(p.x+.44);x++)
+        lane[idx(x,y)]=Math.min(lane[idx(x,y)],road.length-1-k);
+  });
+  makeTerrain();
 }
 function showPanel(panel){
   $('faqPanel').hidden=panel!=='FAQs';
@@ -162,7 +221,7 @@ function nextStep(i,d){
 }
 function neighbors(i){const {x,y}=pos(i);return [[x-1,y],[x+1,y],[x,y-1],[x,y+1]].filter(([a,b])=>a>=0&&a<W&&b>=0&&b<H).map(([a,b])=>idx(a,b));}
 function canPay(g,l=0,o=0){return state.gold+1e-6>=g&&state.wood+1e-6>=l&&state.oil+1e-6>=o}function pay(g,l=0,o=0){state.gold-=g;state.wood-=l;state.oil-=o;}function say(s){message=s;update();}
-function place(i){if(i<0||i>=N)return;if(state.buildings[i]){selected=i;chosen='';say('Selected '+D[state.buildings[i].type].name+'.');return;}selected=-1;if(state.phase!=='build'||!chosen){say('Choose a building during the construction phase.');return;}if(bases.includes(i)||hqCells.includes(i)){say('The enemy entrance and headquarters must stay clear.');return;}if(mode==='Path'&&Number.isFinite(lane[i]))return say('Build beside the fixed path.');let d=D[chosen];if(!canPay(d.g,d.l)){say('Not enough gold or lumber.');return;}let b={type:chosen,level:1,hp:0,cool:0};b.hp=maxHP(b);state.buildings[i]=b;roamField=null;const distances=fieldDistances();if(bases.some(start=>!Number.isFinite(distances[start]))){state.buildings[i]=null;roamField=null;say('Leave an open route from each scheduled entrance to HQ.');return;}pay(d.g,d.l);say(d.name+' built.');}
+function place(i){if(i<0||i>=N)return;if(state.buildings[i]){selected=i;chosen='';say('Selected '+D[state.buildings[i].type].name+'.');return;}selected=-1;if(state.phase!=='build'||!chosen){say('Choose a building during the construction phase.');return;}if(bases.includes(i)||hqCells.includes(i)){say('The enemy entrance and headquarters must stay clear.');return;}if(ridges.has(i))return say('Rocky ridges block construction and direct fire.');if(mode==='Path'&&Number.isFinite(lane[i]))return say('Build beside the fixed path.');let d=D[chosen];if(!canPay(d.g,d.l)){say('Not enough gold or lumber.');return;}let b={type:chosen,level:1,hp:0,cool:0};b.hp=maxHP(b);state.buildings[i]=b;roamField=null;const distances=fieldDistances();if(bases.some(start=>!Number.isFinite(distances[start]))){state.buildings[i]=null;roamField=null;say('Leave an open route from each scheduled entrance to HQ.');return;}pay(d.g,d.l);say(d.name+' built.');}
 function selectedBuilding(){return state.buildings[selected]||null;}function costUpgrade(b){let d=D[b.type];return [Math.ceil(d.g*.65*b.level),Math.ceil(d.l*.8*b.level)];}
 function upgrade(){let b=selectedBuilding();if(!b||state.phase!=='build'||b.level>=levelCap(b))return;let [g,l]=costUpgrade(b);if(!canPay(g,l))return say('Not enough resources to upgrade.');pay(g,l);let old=maxHP(b);b.level++;roamField=null;b.hp=Math.min(maxHP(b),b.hp+maxHP(b)-old);say('Upgraded to level '+b.level+'.');}
 function sell(){let b=selectedBuilding();if(!b||state.phase!=='build')return;let d=D[b.type];state.gold+=Math.floor(d.g*.5);state.wood+=Math.floor(d.l*.5);state.buildings[selected]=null;roamField=null;selected=-1;say('Building sold for half its base cost.');}
@@ -175,17 +234,17 @@ function end(win){$('advance').hidden=!win;$('advance').textContent='Next level 
 function spawnEnemy(){
   const cell=entrances[state.spawn%entrances.length],origin=pos(cell);
   const type=enemyType(state.wave,state.spawn++),stats=enemyStats(type,state.wave,state.level);
-  state.enemies.push({...stats,type,x:origin.x+.5,y:origin.y+.5,cell,target:null,max:stats.hp,boss:type==='boss',heavy:type==='tank',attack:0});
+  state.enemies.push({...stats,road:mode==='Path'?roads[entrances.indexOf(cell)]:null,cursor:1,type,x:origin.x+.5,y:origin.y+.5,cell,target:null,max:stats.hp,boss:type==='boss',heavy:type==='tank',attack:0});
 }
 function fire(a,b,damage,color){b.hp-=damage;state.shots.push({x:a.x,y:a.y,tx:b.x,ty:b.y,t:.13,color});}
 function tick(dt){if(state.phase!=='wave')return;state.elapsed+=dt;let inc=state.faction==='green'?1.02:1,atk=state.faction==='red'?1.02:1;state.buildings.forEach(b=>{if(b&&D[b.type].income)state[D[b.type].income]+=D[b.type].amount*(1+.65*(b.level-1))*dt*inc;});state.spawnClock-=dt;if(state.spawn<state.spawnTotal&&state.spawnClock<=0){spawnEnemy();state.spawnClock=1.0;}
 let q=state.queue[0];if(q&&has(units[q.type].source)){q.left-=dt;if(q.left<=0){let {hp}=units[q.type];state.troops.push({type:q.type,x:HQ.x+.5,y:HQ.y-.5,hp,max:hp,cool:0});state.queue.shift();}}
 let paths=fieldDistances();for(let e of state.enemies){if(e.hp<=0)continue;e.attack-=dt;e.slow=Math.max(0,(e.slow||0)-dt);if(hqCells.includes(e.cell)){if(e.attack<=0){state.hp-=e.hqHit;e.attack=e.hqRate;}continue;}
-let p=pos(e.cell);if(e.target===null||state.buildings[e.target]){let best=nextStep(e.cell,paths);e.target=best??null;}
-if(e.target!==null){let t=pos(e.target),dx=t.x+.5-e.x,dy=t.y+.5-e.y,m=Math.hypot(dx,dy),step=e.speed*(e.slow>0?.4:1)*dt;if(m<=step){e.x=t.x+.5;e.y=t.y+.5;e.cell=e.target;e.target=null;}else{e.x+=dx/m*step;e.y+=dy/m*step;}}
+if(e.road)followRoad(e,e.speed*(e.slow>0?.4:1)*dt);else {let p=pos(e.cell);if(e.target===null||state.buildings[e.target]){let best=nextStep(e.cell,paths);e.target=best??null;}
+if(e.target!==null){let t=pos(e.target),dx=t.x+.5-e.x,dy=t.y+.5-e.y,m=Math.hypot(dx,dy),step=e.speed*(e.slow>0?.4:1)*dt;if(m<=step){e.x=t.x+.5;e.y=t.y+.5;e.cell=e.target;e.target=null;}else{e.x+=dx/m*step;e.y+=dy/m*step;}}}
 if(e.attack<=0){let nearby=state.troops.find(t=>t.hp>0&&dist(e,t)<.8);if(nearby){nearby.hp-=e.damage;e.attack=e.rate;}else{let bidx=neighbors(e.cell).find(i=>state.buildings[i]&&dist(e,{x:pos(i).x+.5,y:pos(i).y+.5})<1.15);if(bidx!==undefined){let b=state.buildings[bidx];b.hp-=e.buildingHit;if(b.hp<=0){state.buildings[bidx]=null;roamField=null;}e.attack=e.buildingRate;}}}}
-state.buildings.forEach((b,i)=>{if(!b)return;let d=D[b.type];if(!d.damage&&b.type!=='shock')return;b.cool-=dt;if(b.cool>0)return;let p=pos(i),a={x:p.x+.5,y:p.y+.5};let es=state.enemies.filter(e=>e.hp>0&&dist(a,e)<=d.range+(b.type==='shock'?0:.15*(b.level-1))).sort((a,b)=>paths[a.cell]-paths[b.cell]);if(!es.length)return;if(b.type==='shock'){es.sort((a,b)=>(a.slow||0)-(b.slow||0)||paths[a.cell]-paths[b.cell]);for(let e of es.slice(0,shockTargets(b.level))){e.slow=Math.max(e.slow||0,shockDuration(b.level));state.shots.push({x:a.x,y:a.y-.32,tx:e.x,ty:e.y,t:.22,color:'#a5edff',shock:true});}b.cool=d.rate;return;}let damage=d.damage*(1+.45*(b.level-1))*atk;fire(a,es[0],damage,b.type==='rocket'?'#ffbe6e':'#f6e6a7');if(b.type==='rocket')for(let e of state.enemies)if(e!==es[0]&&e.hp>0&&dist(e,es[0])<.9)e.hp-=damage*.45;b.cool=d.rate;});
-for(let t of state.troops){if(t.hp<=0)continue;t.cool-=dt;let e=state.enemies.filter(e=>e.hp>0).sort((a,b)=>dist(t,a)-dist(t,b))[0];if(!e)continue;let {range,speed,damage,rate}=units[t.type],m=dist(t,e);if(m>range){let dx=(e.x-t.x)/m*speed*dt,dy=(e.y-t.y)/m*speed*dt;let pass=(x,y)=>{let ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&ix<W&&iy>=0&&iy<H&&!state.buildings[idx(ix,iy)];};if(pass(t.x+dx,t.y+dy)){t.x+=dx;t.y+=dy;}else if(pass(t.x+dx,t.y))t.x+=dx;else if(pass(t.x,t.y+dy))t.y+=dy;}else if(t.cool<=0){fire(t,e,damage*atk,'#b2e8fd');t.cool=rate;}}
+state.buildings.forEach((b,i)=>{if(!b)return;let d=D[b.type];if(!d.damage&&b.type!=='shock')return;b.cool-=dt;if(b.cool>0)return;let p=pos(i),a={x:p.x+.5,y:p.y+.5};let es=state.enemies.filter(e=>e.hp>0&&dist(a,e)<=d.range+(b.type==='shock'?0:.15*(b.level-1))&&(b.type==='rocket'||clearShot(a,e))).sort((a,b)=>paths[a.cell]-paths[b.cell]);if(!es.length)return;if(b.type==='shock'){es.sort((a,b)=>(a.slow||0)-(b.slow||0)||paths[a.cell]-paths[b.cell]);for(let e of es.slice(0,shockTargets(b.level))){e.slow=Math.max(e.slow||0,shockDuration(b.level));state.shots.push({x:a.x,y:a.y-.32,tx:e.x,ty:e.y,t:.22,color:'#a5edff',shock:true});}b.cool=d.rate;return;}let damage=d.damage*(1+.45*(b.level-1))*atk;fire(a,es[0],damage,b.type==='rocket'?'#ffbe6e':'#f6e6a7');if(b.type==='rocket')for(let e of state.enemies)if(e!==es[0]&&e.hp>0&&dist(e,es[0])<.9)e.hp-=damage*.45;b.cool=d.rate;});
+for(let t of state.troops){if(t.hp<=0)continue;t.cool-=dt;let e=state.enemies.filter(e=>e.hp>0).sort((a,b)=>dist(t,a)-dist(t,b))[0];if(!e)continue;let {range,speed,damage,rate}=units[t.type],m=dist(t,e);if(m>range||!clearShot(t,e)){let dx=(e.x-t.x)/m*speed*dt,dy=(e.y-t.y)/m*speed*dt;let pass=(x,y)=>{let ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&ix<W&&iy>=0&&iy<H&&!ridges.has(idx(ix,iy))&&!state.buildings[idx(ix,iy)];};if(pass(t.x+dx,t.y+dy)){t.x+=dx;t.y+=dy;}else if(pass(t.x+dx,t.y))t.x+=dx;else if(pass(t.x,t.y+dy))t.y+=dy;}else if(t.cool<=0){fire(t,e,damage*atk,'#b2e8fd');t.cool=rate;}}
 let dead=state.enemies.filter(e=>e.hp<=0).length;state.gold+=dead*(2+state.wave*.3)*inc;state.enemies=state.enemies.filter(e=>e.hp>0);state.troops=state.troops.filter(t=>t.hp>0);state.shots=state.shots.filter(s=>(s.t-=dt)>0);if(state.hp<=0){state.hp=0;end(false);}else if(state.spawn>=state.spawnTotal&&!state.enemies.length)finishWave();}
 function update(){
   const count=waveSize(state.phase==='build'?Math.min(waveLimit(),state.wave+1):state.wave||1);
@@ -195,8 +254,25 @@ for(let k of keys){let b=document.createElement('button');b.id='build-'+k;b.inne
 const colors={red:'#e36d61',green:'#91d278',blue:'#83baff',yellow:'#f0ce5f'};
 function geometry(){let r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);drawW=r.width;drawH=r.height;if(canvas.width!==Math.round(drawW*dpr)||canvas.height!==Math.round(drawH*dpr)){canvas.width=Math.round(drawW*dpr);canvas.height=Math.round(drawH*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(drawW/W,drawH/H)*zoom;let mx=Math.max(0,(W*scale-drawW)/2),my=Math.max(0,(H*scale-drawH)/2);panX=clamp(panX,-mx,mx);panY=clamp(panY,-my,my);ox=(drawW-W*scale)/2+panX;oy=(drawH-H*scale)/2+panY;}
 function render(){geometry();ctx.clearRect(0,0,drawW,drawH);ctx.fillStyle='#23372c';ctx.fillRect(0,0,drawW,drawH);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);ctx.lineWidth=.025;for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=(x+y)%2?'#4b6746':'#506d49';ctx.fillRect(x,y,1,1);ctx.strokeStyle='#3b563c';if($('grid').checked)ctx.strokeRect(x,y,1,1);}
-if(mode==='Path'){ctx.fillStyle='#877c58';for(const road of planned)for(const cell of road){ctx.fillStyle=roads.includes(road)?'#877c58':'#686e50';let p=pos(cell);ctx.fillRect(p.x,p.y,1,1);}}
-const distances=fieldDistances();for(const start of entrances){let d=distances,i=start,guard=0;const origin=pos(start);ctx.beginPath();ctx.moveTo(origin.x+.5,origin.y+.5);while(!hqCells.includes(i)&&guard++<N){let n=nextStep(i,d);if(n===undefined)break;i=n;let p=pos(i);ctx.lineTo(p.x+.5,p.y+.5);}ctx.strokeStyle=state.phase==='build'?'#d5ce8b':'#9f9d70';ctx.lineWidth=.075;ctx.setLineDash([.12,.15]);ctx.stroke();ctx.setLineDash([]);}
+if(mode==='Path'){
+  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+  for(const road of planned){
+    ctx.beginPath();road.forEach(p=>ctx.lineTo(p.x,p.y));
+    ctx.lineWidth=.88;ctx.strokeStyle='#414936';ctx.stroke();
+    ctx.lineWidth=.74;ctx.strokeStyle=roads.includes(road)?'#98815b':'#686e50';ctx.stroke();
+    if(roads.includes(road)){ctx.setLineDash([.12,.15]);ctx.lineWidth=.065;ctx.strokeStyle='#e4d59e';ctx.stroke();ctx.setLineDash([]);}
+  }
+  for(const i of ridges){
+    const {x,y}=pos(i);
+    ctx.save();ctx.translate(x,y);ctx.fillStyle='#363f39';ctx.fillRect(.02,.04,.96,.95);
+    for(const [color,points] of [['#92968f',[[.03,.82],[.37,.05],[.93,.69],[.64,.94]]],['#555e60',[[.37,.05],[.96,.63],[.64,.94],[.49,.48]]],['#c9caba',[[.37,.05],[.18,.5],[.48,.31]]]]){
+      ctx.fillStyle=color;ctx.beginPath();points.forEach(([x,y])=>ctx.lineTo(x,y));ctx.fill();
+    }
+    ctx.restore();
+  }
+  ctx.restore();
+}else {
+const distances=fieldDistances();for(const start of entrances){let d=distances,i=start,guard=0;const origin=pos(start);ctx.beginPath();ctx.moveTo(origin.x+.5,origin.y+.5);while(!hqCells.includes(i)&&guard++<N){let n=nextStep(i,d);if(n===undefined)break;i=n;let p=pos(i);ctx.lineTo(p.x+.5,p.y+.5);}ctx.strokeStyle=state.phase==='build'?'#d5ce8b':'#9f9d70';ctx.lineWidth=.075;ctx.setLineDash([.12,.15]);ctx.stroke();ctx.setLineDash([]);}}
 function label(t,x,y,size=.30,col='#eff7df'){ctx.font='bold '+size+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=col;ctx.fillText(t,x,y);}
 function health(x,y,hp,max){ctx.fillStyle='#28302c';ctx.fillRect(x-.37,y-.43,.74,.065);ctx.fillStyle=hp/max>.4?'#b9ed87':'#f07865';ctx.fillRect(x-.37,y-.43,.74*clamp(hp/max,0,1),.065);}
 for(const base of bases){
@@ -248,7 +324,7 @@ function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)
   }
   $('faqPanel').innerHTML='<h2>FAQs</h2><p>'+(mode||'Roam')+' · Level '+level+' · 30 × 30</p>'+
     '<h3>Enemy stats</h3><label>Stage <select id="faqStage">'+options(Math.max(20,level,state.level),level)+'</select></label> <label>Wave <select id="faqWave">'+options(waveLimit(level),wave)+'</select></label><p>HP and speed include stage boosts. Hits show damage / seconds between attacks.</p>'+overview+
-    section('How do levels work?', '<p>Defend the central 600 HP headquarters for '+waveLimit(level)+' waves. Levels 1 and 2 have 10 waves. Each subsequent level adds two waves up to 18. Roam allows detours. Path uses fixed lanes. North starts every level. East joins on wave 4 from level 3, south on wave 7 from level 6 and west on wave 9 from level 9. Faded bases show their activation wave. Solid arrows and route lines preview incoming enemies. The counts above the map split the usual wave total. Keep future routes open. Leave each active entrance and all four HQ tiles open. Build between waves and train during combat. Home pauses the battle.</p><p>Choose Next level after victory to start fresh. Restart repeats the current level. Each mode tracks its level until you reload the game. Switching modes ends your current battle.</p><p>Start with 300 gold, 320 lumber and no oil. Clear five or more waves for a research preview of twice the number of cleared waves squared. Points cannot be spent yet.</p>')+
+    section('How do levels work?', '<p>Defend the central 600 HP headquarters for '+waveLimit(level)+' waves. Levels 1 and 2 have 10 waves. Each subsequent level adds two waves up to 18. Roam allows detours. Path follows winding roads. Rocky ridges prevent building and block direct fire, including shock towers. Rockets can fire over ridges. North starts every level. East joins on wave 4 from level 3, south on wave 7 from level 6 and west on wave 9 from level 9. Faded bases show their activation wave. Solid arrows and route lines preview incoming enemies. The counts above the map split the usual wave total. Keep future routes open. Leave each active entrance and all four HQ tiles open. Build between waves and train during combat. Home pauses the battle.</p><p>Choose Next level after victory to start fresh. Restart repeats the current level. Each mode tracks its level until you reload the game. Switching modes ends your current battle.</p><p>Start with 300 gold, 320 lumber and no oil. Clear five or more waves for a research preview of twice the number of cleared waves squared. Points cannot be spent yet.</p>')+
     section('Waves, enemies & rewards','<p>One enemy arrives per second after a 0.3 second delay. Tanks first appear on wave 3. A boss arrives last every fifth wave. G = gold, L = lumber, O = oil.</p>'+table(['Wave','Inf','Tank','Boss','G','L'],waves)+'<p>Each kill pays 2 gold plus 0.3 per wave number. Each clear also earns 5% of remaining gold, rounded down. Survivors stay. Unfinished orders are refunded.</p>')+
     section('Enemy stats & boosters','<p>Enemies start with 2% extra HP. Base HP rises by 14 on each of waves 2 and 3, then by 13 per wave. Speed rises by 0.025 tiles per second each wave before multipliers. Every third level adds a permanent boost for the run. Speed increases 10% at levels 3, 9, 15 and HP increases 10% at 6, 12, 18. This pattern repeats and boosts multiply.</p><p>Level '+level+' boosts · Speed ×'+fmt(b.speed)+' · HP ×'+fmt(b.hp)+'<br>HP / tiles per second, including bonuses</p>'+table(['Wave','Infantry','Tank','Boss'],stats)+'<p>Dark circles are infantry, squares are tanks and purple circles are bosses. Slowed enemies turn cyan. Bosses have 4× infantry HP and 65% of infantry speed.</p><p>Enemies attack nearby troops within 0.8 tiles using the unit damage and intervals below. Bosses hit for 24 every 1.1 seconds. Against nearby buildings, regular units deal 5 plus the wave number and bosses deal 24 every 1.6 seconds. At HQ, regular hits deal 14 plus twice the wave number and bosses deal 45 every 0.8 seconds.</p>')+
     section('Troops, vehicles & training',Object.values(units).map(u=>'<p><b>'+u.name+' · '+D[u.source].name+'</b><br>'+u.g+' G + '+u.o+' O · '+u.time+' seconds<br>'+u.hp+' HP · '+u.speed+' tiles per second<br>'+u.damage+' damage every '+u.rate+' seconds · '+u.range+' tile range</p>').join('')+'<p>Queue up to five orders. Units deploy beside HQ and pursue the closest enemy. A refinery supplies oil for tanks.</p>')+

@@ -56,7 +56,8 @@ function waveSize(w){return 5+w*2}
 const enemyRoster={
   gunner:{name:'Gunner',kit:'light',hp:55,speed:1.1,damage:6.4,rate:.45},
   heavy:{name:'Heavy Troop',kit:'heavy',hp:95,speed:.82,damage:13,rate:.8},
-  stunner:{name:'Stunner',hp:50,speed:1.15,damage:5,rate:.55},
+  superStunner:{name:'Super Stunner',stunRadius:2,hp:88,speed:1,damage:7,rate:.55},
+  stunner:{name:'Stunner',stunRadius:1,hp:50,speed:1.15,damage:5,rate:.55},
   elite:{name:'Elite',kit:'medium',hp:85,speed:1.25,damage:10,rate:.45},
   boss:{name:'Boss',kit:'heavy',boss:true,hp:55,speed:1.1,damage:24,rate:1.1},
   jeep:{name:'Jeep',vehicle:true,hp:80,speed:1.52,damage:8,rate:.5},
@@ -68,6 +69,7 @@ const enemyRoster={
 const enemyNames=Object.values(enemyRoster).map(u=>u.name);
 function enemyType(w,i){
   if(w%5===0&&i===waveSize(w)-1)return w%10===0?'bossTank':'boss';
+  if(w>=7&&i===7)return 'superStunner';
   if(w>=4&&i===3)return 'stunner';
   if(w>=3&&i%5===4){
     const vehicles=['jeep','humvee','lightTank','heavyTank'];
@@ -332,11 +334,11 @@ function spawnEnemy(){
 function hitEnemy(e,damage){
   if(e.hp<=0)return;
   e.hp-=damage;
-  if(e.hp>0||e.type!=='stunner')return;
+  if(e.hp>0||!e.stunRadius)return;
   state.buildings.forEach((b,i)=>{
     if(!b||!D[b.type].range)return;
     const {x,y}=pos(i);
-    if(dist(e,{x:x+.5,y:y+.5})<=1)b.disabledUntil=state.elapsed+2;
+    if(dist(e,{x:x+.5,y:y+.5})<=e.stunRadius)b.disabledUntil=state.elapsed+2;
   });
 }
 function fire(a,b,damage,color){hitEnemy(b,damage);state.shots.push({x:a.x,y:a.y,tx:b.x,ty:b.y,t:.13,color});}
@@ -398,6 +400,10 @@ for(let e of state.enemies){
 if(e.vehicle)drawVehicle(e);else if(e.kit)drawInfantry(e);
 else {
   ctx.save();ctx.translate(e.x,e.y);
+  if(e.stunRadius===2){
+    ctx.beginPath();ctx.arc(0,0,.39,0,2*Math.PI);
+    ctx.strokeStyle='#ffed56';ctx.lineWidth=.055;ctx.stroke();
+  }
   ctx.beginPath();ctx.arc(0,0,.29,0,2*Math.PI);
   ctx.fillStyle=enemyColor;ctx.fill();
   ctx.strokeStyle=e.slow>0?'#e5fbff':'#81e5ff';ctx.lineWidth=.065;ctx.stroke();
@@ -446,7 +452,7 @@ function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)
   $('faqPanel').innerHTML='<h2>FAQs</h2><p>'+(mode||'Roam')+' · Level '+level+' · 30 × 30</p>'+
     '<h3>Enemy stats</h3><label>Stage <select id="faqStage">'+options(Math.max(20,level,state.level),level)+'</select></label> <label>Wave <select id="faqWave">'+options(waveLimit(level),wave)+'</select></label><p>Machine guns deal 75% damage to vehicles. Cannons prioritize vehicles and deal 150% damage to them. Rockets deal normal damage.</p><p>HP and speed include stage boosts. Hits show damage / seconds between attacks.</p>'+'<div style="overflow-x:auto">'+overview+'</div>'+
     section('How do levels work?', '<p>Defend the central 600 HP headquarters for '+waveLimit(level)+' waves. Levels 1 and 2 have 10 waves. Each subsequent level adds two waves up to 18. Roam allows detours. Path follows winding roads. Rocky ridges prevent building and block direct fire, including shock towers. Rockets can fire over ridges. North starts every level. East joins on wave 4 from level 3, south on wave 7 from level 6 and west on wave 9 from level 9. Faded bases show their activation wave. Solid arrows and route lines preview incoming enemies. The counts above the map split the usual wave total. Keep future routes open. Leave each active entrance and all four HQ tiles open. Build between waves and train during combat. Home pauses the battle.</p><p>Choose Next level after victory to start fresh. Restart repeats the current level. Each mode tracks its level until you reload the game. Switching modes ends your current battle.</p><p>Start with 300 gold, 320 lumber and no oil. Clear five or more waves for a research preview of twice the number of cleared waves squared. Points cannot be spent yet.</p>')+
-    section('Waves, enemies & rewards','<p>One enemy arrives per second after a 0.3 second delay. Heavy Troops join on wave 2, Jeeps on 3, Humvees and Stunners on 4, Elites on 5, Light Tanks on 6 and Heavy Tanks on 8. Wave 10 ends with a Boss Tank. When a Stunner is killed, it disables every defensive tower within one tile for two seconds. A pause symbol marks disabled towers. A boss arrives last every fifth wave. G = gold, L = lumber, O = oil.</p>'+table(['Wave',...enemyNames,'G','L'],waves)+'<p>Each kill pays 2 gold plus 0.3 per wave number. Each clear also earns 5% of remaining gold, rounded down. Survivors stay. Unfinished orders are refunded.</p>')+
+    section('Waves, enemies & rewards','<p>One enemy arrives per second after a 0.3 second delay. Heavy Troops join on wave 2, Jeeps on 3, Humvees and Stunners on 4, Elites on 5, Light Tanks on 6, Super Stunners on 7 and Heavy Tanks on 8. Wave 10 ends with a Boss Tank. On defeat, Stunners disable towers within one tile and Super Stunners (gold ring) reach two tiles. Both effects last two seconds. A pause symbol marks disabled towers. A boss arrives last every fifth wave. G = gold, L = lumber, O = oil.</p>'+table(['Wave',...enemyNames,'G','L'],waves)+'<p>Each kill pays 2 gold plus 0.3 per wave number. Each clear also earns 5% of remaining gold, rounded down. Survivors stay. Unfinished orders are refunded.</p>')+
     section('Enemy stats & boosters','<p>Enemies start with 2% extra HP. Base HP rises by 14 on each of waves 2 and 3, then by 13 per wave. Speed rises by 0.025 tiles per second each wave before multipliers. Every third level adds a permanent boost for the run. Speed increases 10% at levels 3, 9, 15 and HP increases 10% at 6, 12, 18. This pattern repeats and boosts multiply.</p><p>Level '+level+' boosts · Speed ×'+fmt(b.speed)+' · HP ×'+fmt(b.hp)+'<br>HP / tiles per second, including bonuses</p>'+table(['Wave',...enemyNames],stats)+'<p>Gunners wear striped helmets. Heavy Troops wear purple armor. Stunners carry a lightning symbol. Elites wear a white chevron and Bosses have two gold chevrons. Jeeps have open tops, Humvees have roofs and tanks have tracks. Boss Tanks have twin barrels. Cyan outlines indicate slowing. Enemies attack troops within 0.8 tiles. At HQ, regular hits deal 14 plus twice the wave number and bosses deal 45 every 0.8 seconds.</p>')+
     section('Troops, vehicles & training',Object.values(units).map(u=>'<p><b>'+u.name+' · '+D[u.source].name+'</b><br>'+u.g+' G + '+u.o+' O · '+u.time+' seconds<br>'+u.hp+' HP · '+u.speed+' tiles per second<br>'+u.damage+' damage every '+u.rate+' seconds · '+u.range+' tile range</p>').join('')+'<p>Queue up to five orders. Units deploy beside HQ and pursue the closest enemy. A refinery supplies oil for tanks.</p>')+
     section('What does each color do?',Object.entries({red:'2% more tower and troop damage',green:'2% more production and kill gold',blue:'2% more building HP, excluding HQ',yellow:'2% shorter training time'}).map(([name,desc])=>'<p><b style="color:'+colors[name]+'">'+name.toUpperCase()+'</b> · '+desc+'</p>').join('')+'<p>Choose a faction before building or starting wave 1. Tables show base values before faction bonuses.</p>')+

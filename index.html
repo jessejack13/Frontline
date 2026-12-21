@@ -38,7 +38,7 @@
 <script>
 'use strict';
 const W=30,H=30,HQ={x:W/2-1,y:H/2-1},ENTRY={x:HQ.x,y:0},N= W*H;
-const D={wall:{name:'Wall',g:9,l:24,hp:150,icon:'W'},mg:{name:'Machine gun',g:45,l:55,hp:105,damage:9,rate:.42,range:3.1,icon:'MG'},cannon:{name:'Cannon',g:70,l:85,hp:125,damage:37,rate:1.4,range:3.5,icon:'C'},rocket:{name:'Rocket',g:100,l:100,hp:100,damage:32,rate:1.7,range:4.3,icon:'R'},shock:{name:'Shock tower',g:125,l:50,hp:100,rate:2,range:1.5,icon:'⚡'},mine:{name:'Gold mine',g:25,l:65,hp:80,income:'gold',amount:3.325,icon:'G'},mill:{name:'Lumber mill',g:25,l:45,hp:80,income:'wood',amount:2.85,icon:'L'},oil:{name:'Refinery',g:40,l:70,hp:85,income:'oil',amount:2,icon:'O'},barracks:{name:'Barracks',g:35,l:70,hp:110,icon:'B'},factory:{name:'Factory',g:65,l:100,hp:130,icon:'F'}};
+const D={wall:{name:'Wall',g:9,l:24,hp:150,icon:'W'},mg:{name:'Machine gun',g:45,l:55,hp:105,damage:9,vehicleMultiplier:.75,rate:.42,range:3.1,icon:'MG'},cannon:{name:'Cannon',g:70,l:85,hp:125,damage:37,vehicleMultiplier:1.5,rate:1.4,range:3.5,icon:'C'},rocket:{name:'Rocket',g:100,l:100,hp:100,damage:32,rate:1.7,range:4.3,icon:'R'},shock:{name:'Shock tower',g:125,l:50,hp:100,rate:2,range:1.5,icon:'⚡'},mine:{name:'Gold mine',g:25,l:65,hp:80,income:'gold',amount:3.325,icon:'G'},mill:{name:'Lumber mill',g:25,l:45,hp:80,income:'wood',amount:2.85,icon:'L'},oil:{name:'Refinery',g:40,l:70,hp:85,income:'oil',amount:2,icon:'O'},barracks:{name:'Barracks',g:35,l:70,hp:110,icon:'B'},factory:{name:'Factory',g:65,l:100,hp:130,icon:'F'}};
 const $=id=>document.getElementById(id),canvas=$('field'),ctx=canvas.getContext('2d');
 const state={};let chosen='mg',selected=-1,zoom=1,panX=0,panY=0,scale=1,ox=0,oy=0,drawW=0,drawH=0;let message='';const keys=Object.keys(D);const idx=(x,y)=>y*W+x;const pos=i=>({x:i%W,y:Math.floor(i/W)});const hqCells=[HQ.y,HQ.y+1].flatMap(y=>[idx(HQ.x,y),idx(HQ.x+1,y)]),entry=idx(ENTRY.x,ENTRY.y);const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 let mode=null;
@@ -53,16 +53,39 @@ function boosts(level){
 }
 function waveLimit(level=state.level){return Math.min(18,10+2*Math.max(0,level-2))}
 function waveSize(w){return 5+w*2}
+const enemyRoster={
+  gunner:{name:'Gunner',kit:'light',hp:55,speed:1.1,damage:6.4,rate:.45},
+  heavy:{name:'Heavy Troop',kit:'heavy',hp:95,speed:.82,damage:13,rate:.8},
+  stunner:{name:'Stunner',hp:50,speed:1.15,damage:5,rate:.55},
+  elite:{name:'Elite',kit:'medium',hp:85,speed:1.25,damage:10,rate:.45},
+  boss:{name:'Boss',kit:'heavy',boss:true,hp:55,speed:1.1,damage:24,rate:1.1},
+  jeep:{name:'Jeep',vehicle:true,hp:80,speed:1.52,damage:8,rate:.5},
+  humvee:{name:'Humvee',vehicle:true,hp:125,speed:1.15,damage:13,rate:.65},
+  lightTank:{name:'Light Tank',vehicle:true,hp:160,speed:.85,damage:22,rate:1},
+  heavyTank:{name:'Heavy Tank',vehicle:true,hp:245,speed:.6,damage:34,rate:1.2},
+  bossTank:{name:'Boss Tank',vehicle:true,boss:true,hp:135,speed:.8,damage:46,rate:1.25}
+};
+const enemyNames=Object.values(enemyRoster).map(u=>u.name);
 function enemyType(w,i){
-  if(w%5===0&&i===waveSize(w)-1)return 'boss';
-  if(w>=4&&i===3)return 'emp';
-  return w>=3&&i%5===4?'tank':'inf';
+  if(w%5===0&&i===waveSize(w)-1)return w%10===0?'bossTank':'boss';
+  if(w>=4&&i===3)return 'stunner';
+  if(w>=3&&i%5===4){
+    const vehicles=['jeep','humvee','lightTank','heavyTank'];
+    return vehicles[Math.floor(i/5)%Math.min(4,Math.floor(w/2))];
+  }
+  if(w>=5&&i%7===5)return 'elite';
+  return w>=2&&i%4===2?'heavy':'gunner';
+}
+function waveCounts(w){
+  const counts=Object.fromEntries(Object.keys(enemyRoster).map(t=>[t,0]));
+  for(let i=0;i<waveSize(w);i++)counts[enemyType(w,i)]++;
+  return counts;
 }
 function enemyStats(type,w,level){
-  const boss=type==='boss',u=units[boss||type==='emp'?'inf':type],b=boosts(level);
-  return {hp:(u.hp+13*(w-1)+Math.min(2,w-1))*1.02*b.hp*(boss?4:1),
+  const u=enemyRoster[type],boss=!!u.boss,b=boosts(level);
+  return {...u,boss,vehicle:!!u.vehicle,hp:(u.hp+13*(w-1)+Math.min(2,w-1))*1.02*b.hp*(boss?4:1),
     speed:(u.speed+.025*(w-1))*b.speed*(boss?.65:1),
-    damage:boss?24:u.damage,rate:boss?1.1:u.rate,buildingHit:boss?24:5+w,buildingRate:1.6,hqHit:boss?45:14+w*2,hqRate:.8};
+    buildingHit:boss?24:5+w,buildingRate:1.6,hqHit:boss?45:14+w*2,hqRate:.8};
 }
 $('advance').onclick=()=>{
   if(state.phase!=='ended'||state.completed!==waveLimit())return;
@@ -235,7 +258,7 @@ function end(win){$('advance').hidden=!win;$('advance').textContent='Next level 
 // Cosmetic infantry variants share the same combat stats.
 function drawInfantry(e){
   const heavy=e.kit==='heavy',light=e.kit==='light';
-  ctx.save();ctx.translate(e.x,e.y);
+  ctx.save();ctx.translate(e.x,e.y);if(e.boss)ctx.scale(1.2,1.2);
   const black='#101019',purple='#a16ae8',width=heavy?.27:light?.15:.19;
   if(e.slow>0){
     ctx.beginPath();ctx.arc(0,0,heavy?.44:.35,0,Math.PI*2);
@@ -259,17 +282,57 @@ function drawInfantry(e){
   ctx.fillStyle=light?'#d5b0ff':heavy?'#9951df':black;ctx.fill();
   ctx.strokeStyle=heavy?'#e2bbff':light?'#462663':'#b395d1';ctx.lineWidth=.035;ctx.stroke();
   if(light){ctx.fillStyle=black;ctx.fillRect(-.032,-.135-r,.064,2*r);}
+  if(e.type==='elite'||e.boss){
+    ctx.strokeStyle=e.boss?'#ffdc65':'#fff';ctx.lineWidth=.065;
+    for(let y of (e.boss?[-.21,-.08]:[-.15])){
+      ctx.beginPath();ctx.moveTo(-.14,y);ctx.lineTo(0,y+.08);ctx.lineTo(.14,y);ctx.stroke();
+    }
+  }
+  ctx.restore();
+}
+function drawVehicle(e){
+  const tank=e.type.endsWith('Tank'),jeep=e.type==='jeep';
+  const size=e.boss?1.22:e.type==='heavyTank'?1.08:jeep?.78:.94;
+  ctx.save();ctx.translate(e.x,e.y);
+  const next=e.road?e.road[e.cursor]:e.target;
+  if(next!=null){const p=e.road?next:pos(next),offset=e.road?0:.5;ctx.rotate(Math.atan2(p.y+offset-e.y,p.x+offset-e.x));}
+  ctx.scale(size,size);
+  const box=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
+  const trim=e.boss?'#ffda65':e.type==='heavyTank'?'#ae73df':'#dfbcff';
+  if(e.slow>0){ctx.strokeStyle='#a5edff';ctx.lineWidth=.045;ctx.strokeRect(-.4,-.36,.8,.72);}
+  for(const side of [-1,1]){
+    const y=side*.25-.07;
+    if(tank){
+      box('#171321',-.36,y,.72,.14);
+      for(let j=-.31;j<.35;j+=.1)box('#665576',j,y+.02,.04,.1);
+    }else for(const x of [-.29,.15])box('#171321',x,y,.16,.14);
+  }
+  box('#261c36',-.34,-.23,.68,.46);
+  box(trim,-.31,-.2,.62,.4);
+  box('#74469b',-.28,-.17,.56,.34);
+  if(tank){
+    box('#392452',-.2,-.15,.36,.3);
+    box(trim,-.14,-.1,.22,.2);
+    for(const y of (e.boss?[-.09,.09]:[0])){
+      box('#171321',0,y-.055,.5,.11);box(trim,.02,y-.03,.48,.06);
+    }
+  }else{
+    box('#21182f',-.24,-.15,.31,.3);
+    box('#a1d8ed',.07,-.15,.075,.3);
+    if(!jeep)box('#9f72c7',-.21,-.12,.25,.24);
+    for(const y of [-.15,.09])box('#fff6ba',.28,y,.06,.06);
+  }
   ctx.restore();
 }
 function spawnEnemy(){
   const cell=entrances[state.spawn%entrances.length],origin=pos(cell);
   const type=enemyType(state.wave,state.spawn++),stats=enemyStats(type,state.wave,state.level);
-  state.enemies.push({...stats,kit:type==='inf'?['light','medium','heavy'][(state.spawn-1)%3]:null,road:mode==='Path'?roads[entrances.indexOf(cell)]:null,cursor:1,type,x:origin.x+.5,y:origin.y+.5,cell,target:null,max:stats.hp,boss:type==='boss',heavy:type==='tank',attack:0});
+  state.enemies.push({...stats,road:mode==='Path'?roads[entrances.indexOf(cell)]:null,cursor:1,type,x:origin.x+.5,y:origin.y+.5,cell,target:null,max:stats.hp,attack:0});
 }
 function hitEnemy(e,damage){
   if(e.hp<=0)return;
   e.hp-=damage;
-  if(e.hp>0||e.type!=='emp')return;
+  if(e.hp>0||e.type!=='stunner')return;
   state.buildings.forEach((b,i)=>{
     if(!b||!D[b.type].range)return;
     const {x,y}=pos(i);
@@ -283,13 +346,20 @@ let paths=fieldDistances();for(let e of state.enemies){if(e.hp<=0)continue;e.att
 if(e.road)followRoad(e,e.speed*(e.slow>0?.4:1)*dt);else {let p=pos(e.cell);if(e.target===null||state.buildings[e.target]){let best=nextStep(e.cell,paths);e.target=best??null;}
 if(e.target!==null){let t=pos(e.target),dx=t.x+.5-e.x,dy=t.y+.5-e.y,m=Math.hypot(dx,dy),step=e.speed*(e.slow>0?.4:1)*dt;if(m<=step){e.x=t.x+.5;e.y=t.y+.5;e.cell=e.target;e.target=null;}else{e.x+=dx/m*step;e.y+=dy/m*step;}}}
 if(e.attack<=0){let nearby=state.troops.find(t=>t.hp>0&&dist(e,t)<.8);if(nearby){nearby.hp-=e.damage;e.attack=e.rate;}else{let bidx=neighbors(e.cell).find(i=>state.buildings[i]&&dist(e,{x:pos(i).x+.5,y:pos(i).y+.5})<1.15);if(bidx!==undefined){let b=state.buildings[bidx];b.hp-=e.buildingHit;if(b.hp<=0){state.buildings[bidx]=null;roamField=null;}e.attack=e.buildingRate;}}}}
-state.buildings.forEach((b,i)=>{if(!b)return;let d=D[b.type];if(!d.damage&&b.type!=='shock')return;b.cool-=dt;if(b.disabledUntil>state.elapsed||b.cool>0)return;let p=pos(i),a={x:p.x+.5,y:p.y+.5};let es=state.enemies.filter(e=>e.hp>0&&dist(a,e)<=d.range+(b.type==='shock'?0:.15*(b.level-1))&&(b.type==='rocket'||clearShot(a,e))).sort((a,b)=>paths[a.cell]-paths[b.cell]);if(!es.length)return;if(b.type==='shock'){es.sort((a,b)=>(a.slow||0)-(b.slow||0)||paths[a.cell]-paths[b.cell]);for(let e of es.slice(0,shockTargets(b.level))){e.slow=Math.max(e.slow||0,shockDuration(b.level));state.shots.push({x:a.x,y:a.y-.32,tx:e.x,ty:e.y,t:.22,color:'#a5edff',shock:true});}b.cool=d.rate;return;}let damage=d.damage*(1+.45*(b.level-1))*atk;fire(a,es[0],damage,b.type==='rocket'?'#ffbe6e':'#f6e6a7');if(b.type==='rocket')for(let e of state.enemies)if(e!==es[0]&&e.hp>0&&dist(e,es[0])<.9)hitEnemy(e,damage*.45);b.cool=d.rate;});
+state.buildings.forEach((b,i)=>{if(!b)return;let d=D[b.type];if(!d.damage&&b.type!=='shock')return;b.cool-=dt;if(b.disabledUntil>state.elapsed||b.cool>0)return;let p=pos(i),a={x:p.x+.5,y:p.y+.5};let es=state.enemies.filter(e=>e.hp>0&&dist(a,e)<=d.range+(b.type==='shock'?0:.15*(b.level-1))&&(b.type==='rocket'||clearShot(a,e))).sort((a,b)=>paths[a.cell]-paths[b.cell]);if(!es.length)return;if(b.type==='shock'){es.sort((a,b)=>(a.slow||0)-(b.slow||0)||paths[a.cell]-paths[b.cell]);for(let e of es.slice(0,shockTargets(b.level))){e.slow=Math.max(e.slow||0,shockDuration(b.level));state.shots.push({x:a.x,y:a.y-.32,tx:e.x,ty:e.y,t:.22,color:'#a5edff',shock:true});}b.cool=d.rate;return;}
+const target=b.type==='cannon'?(es.find(e=>e.vehicle)||es[0]):es[0];
+const damage=d.damage*(1+.45*(b.level-1))*atk*(target.vehicle?(d.vehicleMultiplier??1):1);
+fire(a,target,damage,b.type==='rocket'?'#ffbe6e':'#f6e6a7');if(b.type==='rocket')for(let e of state.enemies)if(e!==target&&e.hp>0&&dist(e,target)<.9)hitEnemy(e,damage*.45);b.cool=d.rate;});
 for(let t of state.troops){if(t.hp<=0)continue;t.cool-=dt;let e=state.enemies.filter(e=>e.hp>0).sort((a,b)=>dist(t,a)-dist(t,b))[0];if(!e)continue;let {range,speed,damage,rate}=units[t.type],m=dist(t,e);if(m>range||!clearShot(t,e)){let dx=(e.x-t.x)/m*speed*dt,dy=(e.y-t.y)/m*speed*dt;let pass=(x,y)=>{let ix=Math.floor(x),iy=Math.floor(y);return ix>=0&&ix<W&&iy>=0&&iy<H&&!ridges.has(idx(ix,iy))&&!state.buildings[idx(ix,iy)];};if(pass(t.x+dx,t.y+dy)){t.x+=dx;t.y+=dy;}else if(pass(t.x+dx,t.y))t.x+=dx;else if(pass(t.x,t.y+dy))t.y+=dy;}else if(t.cool<=0){fire(t,e,damage*atk,'#b2e8fd');t.cool=rate;}}
 let dead=state.enemies.filter(e=>e.hp<=0).length;state.gold+=dead*(2+state.wave*.3)*inc;state.enemies=state.enemies.filter(e=>e.hp>0);state.troops=state.troops.filter(t=>t.hp>0);state.shots=state.shots.filter(s=>(s.t-=dt)>0);if(state.hp<=0){state.hp=0;end(false);}else if(state.spawn>=state.spawnTotal&&!state.enemies.length)finishWave();}
 function update(){
   const count=waveSize(state.phase==='build'?Math.min(waveLimit(),state.wave+1):state.wave||1);
   $('fronts').textContent=(state.phase==='build'?'Next wave · ':'Wave · ')+entrances.map((_,i)=>directions[i]+' '+Math.ceil((count-i)/entrances.length)).join(' · ')+(roads.length<bases.length?' | '+directions[roads.length]+' joins W'+unlockWaves[roads.length]:'');
-for(let k of ['gold','wood','oil'])$(k).textContent=Math.floor(state[k]);$('hp').textContent=Math.ceil(state.hp/6)+'%';$('wave').textContent='Wave '+(state.phase==='build'?Math.min(waveLimit(),state.wave+1):state.wave)+' / '+waveLimit();$('phase').textContent=state.phase==='build'?'BUILD PHASE':state.phase==='wave'?'COMBAT':'BATTLE OVER';$('enemy').textContent=state.phase==='wave'?(state.spawnTotal-state.spawn+state.enemies.length)+' enemies':state.completed+' cleared';$('faction').disabled=state.wave>0||state.buildings.some(Boolean);$('hint').textContent=message;$('start').disabled=state.phase!=='build';$('start').textContent='Start wave '+Math.min(waveLimit(),state.wave+1);$('speed').textContent=state.speed+'×';$('queue').textContent=state.queue.length?state.queue[0].type+' '+Math.max(0,state.queue[0].left).toFixed(1)+'s · '+state.queue.length+' queued':'Queue empty · '+state.troops.length+' deployed';$('inf').disabled=state.phase!=='wave'||!has('barracks')||!canPay(45)||state.queue.length>=5;$('tank').disabled=state.phase!=='wave'||!has('factory')||!canPay(100,0,25)||state.queue.length>=5;let b=selectedBuilding();$('inspect').textContent=b?D[b.type].name+' L'+b.level+' · HP '+Math.ceil(b.hp)+'/'+maxHP(b)+(b.type==='shock'?' · '+shockDuration(b.level)+'s slow · '+shockTargets(b.level)+' targets':''):'Tap a structure to inspect it.';let c=b?costUpgrade(b):[0,0];$('upgrade').textContent=b?'Upgrade '+c[0]+'G '+c[1]+'L':'Upgrade';$('upgrade').disabled=!b||b.level>=levelCap(b)||state.phase!=='build';$('sell').disabled=!b||state.phase!=='build';$('repair').disabled=!b||b.hp>=maxHP(b)||state.phase!=='build';for(let k of keys){let el=$('build-'+k);el.classList.toggle('selected',chosen===k);el.disabled=state.phase!=='build';}}
+  if(state.phase==='build'){
+    const counts=waveCounts(state.wave+1);
+    $('fronts').textContent+=' | '+Object.entries(counts).filter(([,n])=>n).map(([t,n])=>n+'× '+enemyRoster[t].name).join(' · ');
+  }
+for(let k of ['gold','wood','oil'])$(k).textContent=Math.floor(state[k]);$('hp').textContent=Math.ceil(state.hp/6)+'%';$('wave').textContent='Wave '+(state.phase==='build'?Math.min(waveLimit(),state.wave+1):state.wave)+' / '+waveLimit();$('phase').textContent=state.phase==='build'?'BUILD PHASE':state.phase==='wave'?'COMBAT':'BATTLE OVER';$('enemy').textContent=state.phase==='wave'?(state.spawnTotal-state.spawn+state.enemies.length)+' enemies':state.completed+' cleared';$('faction').disabled=state.wave>0||state.buildings.some(Boolean);$('hint').textContent=message;$('start').disabled=state.phase!=='build';$('start').textContent='Start wave '+Math.min(waveLimit(),state.wave+1);$('speed').textContent=state.speed+'×';$('queue').textContent=state.queue.length?state.queue[0].type+' '+Math.max(0,state.queue[0].left).toFixed(1)+'s · '+state.queue.length+' queued':'Queue empty · '+state.troops.length+' deployed';$('inf').disabled=state.phase!=='wave'||!has('barracks')||!canPay(45)||state.queue.length>=5;$('tank').disabled=state.phase!=='wave'||!has('factory')||!canPay(100,0,25)||state.queue.length>=5;let b=selectedBuilding();$('inspect').textContent=b?D[b.type].name+' L'+b.level+' · HP '+Math.ceil(b.hp)+'/'+maxHP(b)+(D[b.type].vehicleMultiplier?' · '+D[b.type].vehicleMultiplier+'× vs vehicles':'')+(b.type==='shock'?' · '+shockDuration(b.level)+'s slow · '+shockTargets(b.level)+' targets':''):'Tap a structure to inspect it.';let c=b?costUpgrade(b):[0,0];$('upgrade').textContent=b?'Upgrade '+c[0]+'G '+c[1]+'L':'Upgrade';$('upgrade').disabled=!b||b.level>=levelCap(b)||state.phase!=='build';$('sell').disabled=!b||state.phase!=='build';$('repair').disabled=!b||b.hp>=maxHP(b)||state.phase!=='build';for(let k of keys){let el=$('build-'+k);el.classList.toggle('selected',chosen===k);el.disabled=state.phase!=='build';}}
 for(let k of keys){let b=document.createElement('button');b.id='build-'+k;b.innerHTML=D[k].name+'<span>'+D[k].g+' G · '+D[k].l+' L</span>';b.onclick=()=>{chosen=k;selected=-1;say('Tap an empty tile to build '+D[k].name+'.')};$('build').appendChild(b);}
 const enemyColor='#a54f43';
 const colors={red:'#e36d61',green:'#91d278',blue:'#83baff',yellow:'#f0ce5f'};
@@ -325,8 +395,8 @@ for(const base of bases){
 }ctx.save();ctx.translate(HQ.x,HQ.y);ctx.scale(2,2);ctx.translate(-HQ.x,-HQ.y);ctx.fillStyle=colors[state.faction];ctx.fillRect(HQ.x+.06,HQ.y+.06,.88,.88);ctx.fillStyle='#243e39';ctx.fillRect(HQ.x+.15,HQ.y+.15,.7,.7);label('HQ',HQ.x+.5,HQ.y+.52,.31);health(HQ.x+.5,HQ.y+.5,state.hp,600);ctx.restore();
 state.buildings.forEach((b,i)=>{if(!b)return;let {x,y}=pos(i),t=b.type;ctx.fillStyle='#283b30';ctx.fillRect(x+.12,y+.17,.81,.78);ctx.fillStyle=t==='wall'?'#8a9080':D[t].income?'#86774c':D[t].damage?'#354f53':'#4d5961';ctx.fillRect(x+.07,y+.07,.83,.8);ctx.fillStyle=colors[state.faction];ctx.fillRect(x+.07,y+.07,.83,.11);if(t==='shock'){ctx.fillStyle='#a1aab1';ctx.fillRect(x+.26,y+.62,.48,.18);ctx.fillStyle='#e7e6dc';ctx.fillRect(x+.38,y+.24,.24,.43);ctx.fillStyle='#87949d';for(let j=0;j<4;j++)ctx.fillRect(x+.32,y+.29+j*.085,.36,.045);ctx.strokeStyle='#dce6eb';ctx.lineWidth=.085;ctx.beginPath();ctx.moveTo(x+.5,y+.26);ctx.lineTo(x+.5,y+.13);ctx.lineTo(x+.65,y+.13);ctx.lineTo(x+.65,y+.21);ctx.stroke();}else label(D[t].icon,x+.48,y+.48,.28);if(b.level>1)label(''+b.level,x+.75,y+.75,.18);if(b.hp<maxHP(b))health(x+.5,y+.5,b.hp,maxHP(b));if(b.disabledUntil>state.elapsed){ctx.fillStyle='#102638dc';ctx.fillRect(x+.04,y+.04,.92,.92);label('Ⅱ',x+.5,y+.49,.56,'#7feaff');}if(i===selected){ctx.strokeStyle='#eaf8ba';ctx.lineWidth=.06;ctx.strokeRect(x+.03,y+.03,.94,.94);if(D[t].range){ctx.strokeStyle='#eaf8ba88';ctx.lineWidth=.035;ctx.beginPath();ctx.arc(x+.5,y+.5,D[t].range,0,Math.PI*2);ctx.stroke();}}});
 for(let e of state.enemies){
-if(e.type==='inf'){drawInfantry(e);}
-else if(e.type==='emp'){
+if(e.vehicle)drawVehicle(e);else if(e.kit)drawInfantry(e);
+else {
   ctx.save();ctx.translate(e.x,e.y);
   ctx.beginPath();ctx.arc(0,0,.29,0,2*Math.PI);
   ctx.fillStyle=enemyColor;ctx.fill();
@@ -336,7 +406,7 @@ else if(e.type==='emp'){
   ctx.beginPath();ctx.moveTo(.04,-.22);ctx.lineTo(-.15,.035);ctx.lineTo(-.025,.035);
   ctx.lineTo(-.06,.22);ctx.lineTo(.15,-.04);ctx.lineTo(.025,-.04);
   ctx.closePath();ctx.fillStyle='#ffec78';ctx.fill();ctx.restore();
-}else{ctx.fillStyle=e.slow>0?'#a5edff':e.boss?'#9470b9':e.heavy?'#50405f':'#39343f';ctx.beginPath();if(e.heavy)ctx.rect(e.x-.26,e.y-.26,.52,.52);else ctx.arc(e.x,e.y,e.boss?.33:.19,0,Math.PI*2);ctx.fill();ctx.strokeStyle=e.slow>0?'#e5fbff':'#c09be0';ctx.lineWidth=.045;ctx.stroke();}health(e.x,e.y-(e.kit==='heavy'?.07:0),e.hp,e.max);}for(let t of state.troops){ctx.fillStyle=colors[state.faction];let r=t.type==='tank'?.29:.15;ctx.fillRect(t.x-r,t.y-r,2*r,2*r);health(t.x,t.y,t.hp,t.max);}for(let s of state.shots){ctx.strokeStyle=s.color;ctx.lineWidth=.055;ctx.beginPath();ctx.moveTo(s.x,s.y);if(s.shock){let dx=s.tx-s.x,dy=s.ty-s.y;for(let j=1;j<6;j++){let f=j/6,k=j%2?.08:-.08;ctx.lineTo(s.x+dx*f-dy*k,s.y+dy*f+dx*k);}}ctx.lineTo(s.tx,s.ty);ctx.stroke();}ctx.restore();}
+}health(e.x,e.y-(e.boss?.19:e.vehicle||e.kit==='heavy'?.09:0),e.hp,e.max);}for(let t of state.troops){ctx.fillStyle=colors[state.faction];let r=t.type==='tank'?.29:.15;ctx.fillRect(t.x-r,t.y-r,2*r,2*r);health(t.x,t.y,t.hp,t.max);}for(let s of state.shots){ctx.strokeStyle=s.color;ctx.lineWidth=.055;ctx.beginPath();ctx.moveTo(s.x,s.y);if(s.shock){let dx=s.tx-s.x,dy=s.ty-s.y;for(let j=1;j<6;j++){let f=j/6,k=j%2?.08:-.08;ctx.lineTo(s.x+dx*f-dy*k,s.y+dy*f+dx*k);}}ctx.lineTo(s.tx,s.ty);ctx.stroke();}ctx.restore();}
 function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)){
   wave=clamp(wave,1,waveLimit(level));
   const fmt=n=>Number(n.toFixed(3));
@@ -344,20 +414,18 @@ function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)
   const table=(head,rows)=>'<table><thead><tr>'+head.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table>';
   const b=boosts(level);
   const options=(max,n)=>Array.from({length:max},(_,i)=>'<option'+(i+1===n?' selected':'')+'>'+(i+1)+'</option>').join('');
-  const countsByType={inf:0,tank:0,emp:0,boss:0};
-  for(let i=0;i<waveSize(wave);i++)countsByType[enemyType(wave,i)]++;
+  const countsByType=waveCounts(wave);
   const types=Object.keys(countsByType).filter(t=>countsByType[t]);
   const enemies=types.map(t=>enemyStats(t,wave,level));
   const row=(name,value)=>[name,...enemies.map(value)];
-  const overview=table(['Enemy',...types.map(t=>(t==='boss'?'Boss':t==='emp'?'EMP':units[t].name)+' ×'+countsByType[t])],[
+  const overview=table(['Enemy',...types.map(t=>enemyRoster[t].name+' ×'+countsByType[t])],[
     row('Starting HP',s=>fmt(s.hp)),row('Tiles/sec',s=>fmt(s.speed)),
     row('Troop hit',s=>s.damage+' / '+s.rate+'s'),row('Building hit',s=>s.buildingHit+' / '+s.buildingRate+'s'),
     row('HQ hit',s=>s.hqHit+' / '+s.hqRate+'s')]);
   let waves=[],stats=[],upgrades=[];
   for(let w=1;w<=waveLimit(level);w++){
-    const counts={inf:0,tank:0,emp:0,boss:0};
-    for(let i=0;i<waveSize(w);i++)counts[enemyType(w,i)]++;
-    waves.push([w,counts.inf,counts.tank,counts.emp,counts.boss,35+15*w,15+3*w]);
+    const counts=waveCounts(w);
+    waves.push([w,...Object.values(counts),35+15*w,15+3*w]);
     stats.push([w,...Object.keys(counts).map(type=>{
       const s=enemyStats(type,w,level);
       return counts[type]?fmt(s.hp)+' / '+fmt(s.speed):'–';
@@ -376,10 +444,10 @@ function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)
     upgrades.push('<p><b>'+d.name+'</b><br>'+note+'</p>'+table(['Lv','G','L','HP',d.income?'Output':type==='shock'?'Time × targets':d.damage?'Hit / range':''],rows));
   }
   $('faqPanel').innerHTML='<h2>FAQs</h2><p>'+(mode||'Roam')+' · Level '+level+' · 30 × 30</p>'+
-    '<h3>Enemy stats</h3><label>Stage <select id="faqStage">'+options(Math.max(20,level,state.level),level)+'</select></label> <label>Wave <select id="faqWave">'+options(waveLimit(level),wave)+'</select></label><p>HP and speed include stage boosts. Hits show damage / seconds between attacks.</p>'+overview+
+    '<h3>Enemy stats</h3><label>Stage <select id="faqStage">'+options(Math.max(20,level,state.level),level)+'</select></label> <label>Wave <select id="faqWave">'+options(waveLimit(level),wave)+'</select></label><p>Machine guns deal 75% damage to vehicles. Cannons prioritize vehicles and deal 150% damage to them. Rockets deal normal damage.</p><p>HP and speed include stage boosts. Hits show damage / seconds between attacks.</p>'+'<div style="overflow-x:auto">'+overview+'</div>'+
     section('How do levels work?', '<p>Defend the central 600 HP headquarters for '+waveLimit(level)+' waves. Levels 1 and 2 have 10 waves. Each subsequent level adds two waves up to 18. Roam allows detours. Path follows winding roads. Rocky ridges prevent building and block direct fire, including shock towers. Rockets can fire over ridges. North starts every level. East joins on wave 4 from level 3, south on wave 7 from level 6 and west on wave 9 from level 9. Faded bases show their activation wave. Solid arrows and route lines preview incoming enemies. The counts above the map split the usual wave total. Keep future routes open. Leave each active entrance and all four HQ tiles open. Build between waves and train during combat. Home pauses the battle.</p><p>Choose Next level after victory to start fresh. Restart repeats the current level. Each mode tracks its level until you reload the game. Switching modes ends your current battle.</p><p>Start with 300 gold, 320 lumber and no oil. Clear five or more waves for a research preview of twice the number of cleared waves squared. Points cannot be spent yet.</p>')+
-    section('Waves, enemies & rewards','<p>One enemy arrives per second after a 0.3 second delay. Tanks first appear on wave 3. Starting on wave 4, one infantry slot becomes an EMP Trooper (⚡). When killed, it disables every defensive tower within one tile for two seconds. A pause symbol marks disabled towers. A boss arrives last every fifth wave. G = gold, L = lumber, O = oil.</p>'+table(['Wave','Inf','Tank','EMP','Boss','G','L'],waves)+'<p>Each kill pays 2 gold plus 0.3 per wave number. Each clear also earns 5% of remaining gold, rounded down. Survivors stay. Unfinished orders are refunded.</p>')+
-    section('Enemy stats & boosters','<p>Enemies start with 2% extra HP. Base HP rises by 14 on each of waves 2 and 3, then by 13 per wave. Speed rises by 0.025 tiles per second each wave before multipliers. Every third level adds a permanent boost for the run. Speed increases 10% at levels 3, 9, 15 and HP increases 10% at 6, 12, 18. This pattern repeats and boosts multiply.</p><p>Level '+level+' boosts · Speed ×'+fmt(b.speed)+' · HP ×'+fmt(b.hp)+'<br>HP / tiles per second, including bonuses</p>'+table(['Wave','Infantry','Tank','EMP','Boss'],stats)+'<p>Light infantry wear striped lavender helmets, medium infantry wear black helmets and heavy infantry wear purple armor with black shoulder pads and boots. These outfits share infantry stats. Squares are tanks and purple circles are bosses. Cyan outlines indicate slowing. Bosses have 4× infantry HP and 65% of infantry speed.</p><p>Enemies attack nearby troops within 0.8 tiles using the unit damage and intervals below. Bosses hit for 24 every 1.1 seconds. Against nearby buildings, regular units deal 5 plus the wave number and bosses deal 24 every 1.6 seconds. At HQ, regular hits deal 14 plus twice the wave number and bosses deal 45 every 0.8 seconds.</p>')+
+    section('Waves, enemies & rewards','<p>One enemy arrives per second after a 0.3 second delay. Heavy Troops join on wave 2, Jeeps on 3, Humvees and Stunners on 4, Elites on 5, Light Tanks on 6 and Heavy Tanks on 8. Wave 10 ends with a Boss Tank. When a Stunner is killed, it disables every defensive tower within one tile for two seconds. A pause symbol marks disabled towers. A boss arrives last every fifth wave. G = gold, L = lumber, O = oil.</p>'+table(['Wave',...enemyNames,'G','L'],waves)+'<p>Each kill pays 2 gold plus 0.3 per wave number. Each clear also earns 5% of remaining gold, rounded down. Survivors stay. Unfinished orders are refunded.</p>')+
+    section('Enemy stats & boosters','<p>Enemies start with 2% extra HP. Base HP rises by 14 on each of waves 2 and 3, then by 13 per wave. Speed rises by 0.025 tiles per second each wave before multipliers. Every third level adds a permanent boost for the run. Speed increases 10% at levels 3, 9, 15 and HP increases 10% at 6, 12, 18. This pattern repeats and boosts multiply.</p><p>Level '+level+' boosts · Speed ×'+fmt(b.speed)+' · HP ×'+fmt(b.hp)+'<br>HP / tiles per second, including bonuses</p>'+table(['Wave',...enemyNames],stats)+'<p>Gunners wear striped helmets. Heavy Troops wear purple armor. Stunners carry a lightning symbol. Elites wear a white chevron and Bosses have two gold chevrons. Jeeps have open tops, Humvees have roofs and tanks have tracks. Boss Tanks have twin barrels. Cyan outlines indicate slowing. Enemies attack troops within 0.8 tiles. At HQ, regular hits deal 14 plus twice the wave number and bosses deal 45 every 0.8 seconds.</p>')+
     section('Troops, vehicles & training',Object.values(units).map(u=>'<p><b>'+u.name+' · '+D[u.source].name+'</b><br>'+u.g+' G + '+u.o+' O · '+u.time+' seconds<br>'+u.hp+' HP · '+u.speed+' tiles per second<br>'+u.damage+' damage every '+u.rate+' seconds · '+u.range+' tile range</p>').join('')+'<p>Queue up to five orders. Units deploy beside HQ and pursue the closest enemy. A refinery supplies oil for tanks.</p>')+
     section('What does each color do?',Object.entries({red:'2% more tower and troop damage',green:'2% more production and kill gold',blue:'2% more building HP, excluding HQ',yellow:'2% shorter training time'}).map(([name,desc])=>'<p><b style="color:'+colors[name]+'">'+name.toUpperCase()+'</b> · '+desc+'</p>').join('')+'<p>Choose a faction before building or starting wave 1. Tables show base values before faction bonuses.</p>')+
     section('Building & upgrade costs','<p>Level 1 is the purchase price. Higher rows show the cost of each upgrade. G = gold, L = lumber. Buildings and upgrades use no oil. Repairs cost 1 lumber per 5 missing HP, rounded up. Selling returns half the original gold and lumber, rounded down.</p>'+upgrades.join(''));

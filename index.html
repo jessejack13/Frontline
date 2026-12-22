@@ -996,46 +996,58 @@ function drawVehicle(t,badge=false){
 }
 
 function drawSoldier(t){paintInfantry(ctx,t,true)}
+const footwork=new WeakMap();
 function paintInfantry(g,t,ally){
- const boss=!!t.boss,heavy=boss||t.type==='heavy',elite=t.type==='elite',gunner=ally&&t.type==='gunner',zap=t.stunRadius||0;
- const ink='#101820',steel='#788d96',trim=ally?colors[state.faction]:boss?'#ffdb70':zap?'#54f6ff':elite?'#cf99ff':'#b553f1';
- const cloth=ally?'#50634c':zap?'#225268':elite?'#343447':'#553675',light=ally?'#a8b599':'#ba92d6';
- const moving=ally?t.walk:t.target!=null,step=moving?Math.sin(state.elapsed*15*(t.speed||1))*2.6:0;
- const size=boss?.028:heavy?.024:elite?.023:.021;
- const face=ally?(t.face||1):Number.isInteger(t.target)&&pos(t.target).x+.5<t.x? -1:1;
- g.save();g.translate(t.x,t.y);g.scale(size,size*1.12);
+ const boss=t.boss,heavy=boss||t.type==='heavy',elite=t.type==='elite',gunner=ally&&t.type==='gunner',zap=t.stunRadius||0;
+ const ink='#10181d',trim=ally?colors[state.faction]:boss?'#ffcd58':zap?'#47f3ff':elite?'#d398ff':'#b76aff';
+ const cloth=ally?'#526445':zap?'#245066':'#513461',edge=ally?'#adba91':'#b09bbf';
+ const prev=footwork.get(t),dx=prev?t.x-prev.x:0,dy=prev?t.y-prev.y:0;
+ const travel=Math.hypot(dx,dy),stride=(prev?.stride||0)+Math.min(.2,travel)*9;
+ const face=ally?(t.face||1):Math.abs(dx)>.00001?Math.sign(dx):(prev?.face||1);
+ footwork.set(t,{x:t.x,y:t.y,stride,face});
+ const step=(ally?t.walk:t.target!=null)?Math.sin(stride):0;
+ const size=boss?.027:heavy?.024:elite?.022:.020;
+ g.save();g.translate(t.x,t.y);g.scale(size,size*1.1);
  function pad(x,y,w,h,c,r=1){g.fillStyle=c;g.beginPath();g.roundRect(x,y,w,h,r);g.fill()}
  function oval(x,y,w,h,c){g.fillStyle=c;g.beginPath();g.ellipse(x,y,w,h,0,0,Math.PI*2);g.fill()}
- oval(3,12,heavy?17:14,4,'#06101480');
+ oval(4,13,heavy?17:13,4,'#06101491');
  if(t.slow>0){g.strokeStyle='#8dfaff';g.lineWidth=2;g.stroke()}
  g.scale(face,1);
  for(const k of [-1,1]){
-  const y=7+k*step;
-  pad(k*4-3,y,6,8,ink,2);pad(k*4-2,y+1,4,3,cloth);pad(k*4-2,y+5,4,1,steel);
+  const x=k*4+k*step*1.7,y=8+step*k*3;
+  pad(x-3,3,6,y+5,ink,2);pad(x-2,y-3,4,5,cloth);
+  pad(x-3,y+3,8,4,ink);pad(x-2,y,4,2,'#849292')
  }
- pad(-9,-7,18,18,ink,3);pad(-7,-4,14,12,cloth,2);
+ g.translate(0,-Math.abs(step)*1.45);
+ // Backpack, vest, shoulder guards and webbing.
+ pad(-11,-8,9,15,ink,2);pad(-10,-7,6,11,cloth);
+ pad(-8,-7,17,16,ink,3);pad(-6,-5,13,13,cloth,2);
  for(const k of [-1,1]){
-  const u=k*(heavy?11:8),w=heavy?10:7;
-  pad(u-w/2,-5,w,13,ink,3);pad(u-w/2+1,-4,w-2,7,trim,2);
-  pad(u-w/2+1,-4,w-2,1.6,'#ffffff88');
-  if(heavy)pad(u-4,1,8,3,steel);
-  pad(k*3-2,6,4,4,'#897959');
-  if(zap&&(k<0||zap===2)){pad(u-2,-16,4,14,ink);oval(u,-15,3.4,3.4,trim);oval(u,-15,1.6,1.6,'white')}
+  const u=k*(heavy?10:7),w=heavy?10:7;
+  pad(u-w/2,-6,w,13,ink,3);pad(u-w/2+1,-5,w-2,7,trim,2);
+  pad(u-w/2+1,-5,w-2,1.5,'#ffffff88');
+  if(heavy)pad(u-4,1,8,3,'#89989b');
+  pad(k*3-2,5,4,4,'#a0946b');pad(k*3-2,5,4,1,'#ded1a1');
+  if(zap&&(k<0||zap===2)){pad(u-3,-16,5,14,ink);oval(u,-15,3.4,3.4,trim);oval(u,-15,1.6,1.6,'white')}
  }
- oval(0,-7,9,9,ink);oval(0,-9,8,6,cloth);oval(-2,-11,5,2,light);
- pad(-9,-9,18,3,trim);pad(-7,-6,15,6,ink,2);
- pad(-4,-5,11,2.5,zap?'#75ffff':elite?'#fe6f70':heavy?'#c2ecff':'#efc389');
- if(heavy||elite)pad(-3,-2,7,4,'#465363',2);
- if(gunner||heavy)pad(-2,-15,4,8,gunner?'#fff':trim);
+ // Helmet shell, ear guard and shaded visor.
+ const r=heavy?8:6.8;
+ oval(1,-10,r+1,8,ink);oval(1,-12,r,5.6,cloth);oval(-.5,-14,r*.62,2,edge);
+ pad(-r,-12,2*r+3,3,trim);pad(-4,-9,12,6,ink,2);
+ pad(0,-8,7.5,2.6,zap?'#75ffff':elite?'#ff625c':heavy?'#c2ecff':'#efc389');
+ pad(-6,-9,4,6,'#354049');pad(-5,-8,2,3,edge);
+ if(heavy||elite)pad(2,-5,6,3,'#556573');
+ if(gunner||heavy)pad(-1,-17,3,7,gunner?'#fff':trim);
  if(elite||boss)for(let j=0;j<(boss?2:1);j++){
-  g.strokeStyle=trim;g.lineWidth=2.5;g.beginPath();g.moveTo(-7,-15-j*4);g.lineTo(0,-11-j*4);g.lineTo(7,-15-j*4);g.stroke()
+  g.strokeStyle=trim;g.lineWidth=2.4;g.beginPath();g.moveTo(-6,-16-j*3);g.lineTo(1,-13-j*3);g.lineTo(8,-16-j*3);g.stroke()
  }
- g.save();g.translate(1,5+step*.15);g.rotate(elite?-.4:-.19);
+ g.translate(1,2+step*.55);g.rotate((elite?-.38:-.2)+step*.04);
  pad(-10,-2,20,5,ink);pad(6,-1.5,heavy?13:10,3,ink);
- pad(-6,-2,14,1.6,steel);pad(-3,2,4,4,ink);
- if(heavy||gunner){pad(0,0,7,6,ink,2);pad(1,1,5,3,'#b29c61');pad(9,-3,8,2,steel)}
+ pad(-5,-2,14,1.5,'#9fadb3');pad(-3,2,4,4,ink);
+ if(heavy||gunner){pad(0,0,7,6,ink,2);pad(1,1,5,3,'#b29c61');pad(9,-3,8,2,'#788d96')}
+ if(elite){pad(0,-5,7,3,ink);pad(7,-1,13,2,ink)}
  if(zap)pad(7,-2,9,3,trim);
- pad(-7,0,4,4,cloth);pad(6,0,4,4,cloth);g.restore();g.restore()
+ pad(-7,0,5,4,cloth);pad(6,0,4,4,cloth);g.restore()
 }
 function drawEnemy(e,ctx=canvas.getContext("2d")){
 function block(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}

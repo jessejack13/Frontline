@@ -23,7 +23,7 @@
 #faqPanel b{color:white}
 #back{position:sticky;bottom:10px}
 </style></head><body><main id="home">
-<div><small>TACTICAL DEFENSE</small><h1>FRONTLINE</h1></div>
+<div><small>TACTICAL DEFENSE</small><h1>FRONTLINE</h1><small style="display:block;font-size:9px;letter-spacing:1px;color:#bdcd9c">FIELD TEST 02</small></div>
 <nav id="tiles" aria-label="Main menu">
 <button id="Roam"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6l7-3 12 4v14l-7-4-6 4-6-3z M10 3L9 21M15 17l1-13"/></svg><div>Roam<span id="RoamHint">Build freely</span></div></button>
 <button id="Path"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 19h12a4 4 0 000-8H7a3 3 0 010-6h10M14 2l3 3-3 3M6 19a2 2 0 11-4 0 2 2 0 014 0"/></svg><div>Path<span id="PathHint">Defend a lane</span></div></button>
@@ -34,7 +34,7 @@
 <section hidden class="panel" id="researchPanel"><h2>Research</h2><b id="points"></b><p>Clear at least five waves to earn preview points. A ten-wave victory gives 200 points. Points aren’t saved or spendable yet.</p></section>
 <section hidden class="panel" id="settingsPanel"><h2>Settings</h2><label>Battle speed<select id="pace"><option value="1">1×</option><option value="2">2×</option></select></label><label>Show grid lines<input type="checkbox" checked id="grid"></label></section>
 <button hidden id="back">Back to menu</button></main>
-<main id="battle" hidden><header><button id="menu">Home</button><div><h1>FRONTLINE</h1><small id="modeTitle">Free Roam · 30 × 30</small></div><select id="faction" aria-label="Faction"><option value="red">Red · +2% attack</option><option value="green">Green · +2% income</option><option value="blue">Blue · +2% defense</option><option value="yellow">Yellow · 2% faster training</option></select></header><div class="bar"><div>GOLD<b id="gold">0</b></div><div>LUMBER<b id="wood">0</b></div><div>OIL<b id="oil">0</b></div><div>HQ<b id="hp">100%</b></div></div><div class="panel status"><span id="wave"></span><b id="phase"></b><span id="enemy"></span></div><div id="fronts" style="text-align:center;font-size:13px;font-weight:bold;padding:5px;color:#ffdf99"></div><canvas id="field" aria-label="Battlefield, tap cells to build"></canvas><div class="sub"><span class="mini">Tap to build · drag to pan when zoomed · pinch to zoom</span><div class="wrap"><button class="zoom" id="minus">−</button><button class="zoom" id="plus">+</button></div></div><div class="panel"><div class="sub"><b>Construction</b><small>G = gold · L = lumber · O = oil</small></div><div class="tools" id="build"></div><div id="inspect"></div><div class="actions"><button id="upgrade">Upgrade</button><button id="sell">Sell</button><button id="repair">Repair</button></div><div id="hint"></div></div><div class="panel"><div class="sub"><b>Troop production</b><span id="queue">Queue empty</span></div><div class="actions"><button id="inf">Infantry<span>45 G · 5 sec</span></button><button id="tank">Tank<span>100 G + 25 O · 20 sec</span></button></div></div><div class="actions"><button class="primary" id="start">Start wave 1</button><button id="speed">1×</button><button id="restart" class="danger">Restart</button></div><div id="finish" class="panel"><h2 id="result"></h2><p id="reward"></p><button id="advance" class="primary">Next level</button> <button id="again">Replay level</button></div><div id="log" aria-live="polite"></div><details><summary>How to play / test rules</summary><p>Build between waves; all construction and upgrades are instant. Keep at least one route from each scheduled entrance to your headquarters (HQ) in the center of the map. In Roam, walls redirect enemies. In Path, build alongside the fixed lane; enemies can damage nearby structures. Resource buildings produce automatically only during waves. Remaining gold earns 5% interest after every completed wave, plus a wave completion bonus. Train troops only during waves; they defend the HQ automatically. Survive all waves (10 on levels 1–2, then two more per level up to 18) to win. Permanent research points are preview-only, awarded starting at five completed waves; no ads or purchases.</p></details></main>
+<main id="battle" hidden><header><button id="menu">Home</button><div><h1>FRONTLINE</h1><small style="display:block;font-size:9px;letter-spacing:1px;color:#bdcd9c">FIELD TEST 02</small><small id="modeTitle">Free Roam · 30 × 30</small></div><select id="faction" aria-label="Faction"><option value="red">Red · +2% attack</option><option value="green">Green · +2% income</option><option value="blue">Blue · +2% defense</option><option value="yellow">Yellow · 2% faster training</option></select></header><div class="bar"><div>GOLD<b id="gold">0</b></div><div>LUMBER<b id="wood">0</b></div><div>OIL<b id="oil">0</b></div><div>HQ<b id="hp">100%</b></div></div><div class="panel status"><span id="wave"></span><b id="phase"></b><span id="enemy"></span></div><div id="fronts" style="text-align:center;font-size:13px;font-weight:bold;padding:5px;color:#ffdf99"></div><canvas id="field" aria-label="Battlefield, tap cells to build"></canvas><div class="sub"><span class="mini">Tap to build · drag to pan when zoomed · pinch to zoom</span><div class="wrap"><button class="zoom" id="minus">−</button><button class="zoom" id="plus">+</button></div></div><div class="panel"><div class="sub"><b>Construction</b><small>G = gold · L = lumber · O = oil</small></div><div class="tools" id="build"></div><div id="inspect"></div><div class="actions"><button id="upgrade">Upgrade</button><button id="sell">Sell</button><button id="repair">Repair</button></div><div id="hint"></div></div><div class="panel"><div class="sub"><b>Troop production</b><span id="queue">Queue empty</span></div><div class="actions"><button id="inf">Infantry<span>45 G · 5 sec</span></button><button id="tank">Tank<span>100 G + 25 O · 20 sec</span></button></div></div><div class="actions"><button class="primary" id="start">Start wave 1</button><button id="speed">1×</button><button id="restart" class="danger">Restart</button></div><div id="finish" class="panel"><h2 id="result"></h2><p id="reward"></p><button id="advance" class="primary">Next level</button> <button id="again">Replay level</button></div><div id="log" aria-live="polite"></div><details><summary>How to play / test rules</summary><p>Build between waves; all construction and upgrades are instant. Keep at least one route from each scheduled entrance to your headquarters (HQ) in the center of the map. In Roam, walls redirect enemies. In Path, build alongside the fixed lane; enemies can damage nearby structures. Resource buildings produce automatically only during waves. Remaining gold earns 5% interest after every completed wave, plus a wave completion bonus. Train troops only during waves; they defend the HQ automatically. Survive all waves (10 on levels 1–2, then two more per level up to 18) to win. Permanent research points are preview-only, awarded starting at five completed waves; no ads or purchases.</p></details></main>
 <script>
 'use strict';
 const W=30,H=30,HQ={x:W/2-1,y:H/2-1},ENTRY={x:HQ.x,y:0},N= W*H;
@@ -52,7 +52,7 @@ function boosts(level){
   return {speed:1.1**Math.ceil(n/2),hp:1.1**Math.floor(n/2)};
 }
 function waveLimit(level=state.level){return Math.min(18,10+2*Math.max(0,level-2))}
-function waveSize(w){return 5+w*2}
+function waveSize(w){return 7+w*2+Math.floor(w/3)}
 const enemyRoster={
   gunner:{name:'Gunner',kit:'light',hp:55,speed:1.1,damage:6.4,rate:.45},
   heavy:{name:'Heavy Troop',kit:'heavy',hp:95,speed:.82,damage:13,rate:.8},
@@ -229,6 +229,8 @@ function fieldDistances(){
     const p=pos(i);
     for(let j=0;j<N;j++)if(dist(p,pos(j))<=range)cost[j]+=risk;
   });
+  // Tolerate scattered fire. Overlapping fields make a short detour worthwhile.
+  for(let j=0;j<N;j++)cost[j]=1+Math.min(3,Math.max(0,cost[j]-1.85)*.65);
   // Reverse Dijkstra. Each score includes the cost of entering that square.
   const d=Array(N).fill(Infinity),open=[...hqCells];
   for(const i of open)d[i]=0;
@@ -260,39 +262,49 @@ function startWave(){if(state.phase!=='build')return;state.wave++;state.phase='w
 function finishWave(){state.buildings.forEach(b=>{if(b)b.disabledUntil=0;});state.shots=[];state.completed=state.wave;if(state.wave<waveLimit())setupBases(state.level,state.wave+1);let bonus=35+15*state.wave,interest=Math.floor(state.gold*.05);state.gold+=bonus+interest;state.wood+=15+state.wave*3;state.phase='build';state.queue.forEach(q=>{state.gold+=units[q.type].g;state.oil+=units[q.type].o;});state.queue=[];if(state.wave>=waveLimit()){end(true);return;}say('Wave '+state.wave+' cleared. +'+bonus+' gold reward, +'+interest+' interest. Unfinished troops refunded.');}
 function end(win){$('advance').hidden=!win;$('advance').textContent='Next level · '+(state.level+1);state.shots=[];state.phase='ended';state.points=state.completed>=5?Math.round(state.completed*state.completed*2):0;$('finish').style.display='block';$('result').textContent=win?'Victory!':'Headquarters lost';$('reward').textContent=state.completed+' waves completed · '+state.points+' research points (preview, not saved).';say(win?'All '+waveLimit()+' waves survived.':'Battle ended. Restart to try another strategy.');}
 // Cosmetic infantry variants share the same combat stats.
+let groundKey='',ground;
+function landscape(){
+ const key=[mode,state.level,entrances.join(),$('grid').checked].join('/');
+ if(key!==groundKey){
+ groundKey=key;ground=document.createElement('canvas');ground.width=W*48;ground.height=H*48;
+ const c=ground.getContext('2d');c.scale(48,48);
+ let seed=401;const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+ c.fillStyle='#536b43';c.fillRect(0,0,W,H);
+ for(let i=0;i<480;i++){
+ let x=rand()*W,y=rand()*H,r=.5+rand()*3,g=c.createRadialGradient(x,y,0,x,y,r);
+ g.addColorStop(0,['#ada65a55','#253f35aa','#90704f66'][i%3]);g.addColorStop(1,'#52634500');c.fillStyle=g;c.fillRect(x-r,y-r,r*2,r*2)}
+ for(let i=0;i<30000;i++){c.fillStyle=i%2?'#dbe29635':'#172f2650';c.fillRect(rand()*W,rand()*H,.025+rand()*.11,.024+rand()*.04)}
+ if($('grid').checked){c.strokeStyle='#192e2866';c.lineWidth=.024;for(let y=0;y<H;y++)for(let x=0;x<W;x++)c.strokeRect(x,y,1,1)}
+ if(mode==='Path')for(const road of [...planned].sort((a,b)=>Number(roads.includes(a))-Number(roads.includes(b)))){
+ c.save();c.globalAlpha=roads.includes(road)?1:.34;c.lineJoin=c.lineCap='round';
+ const pts=road.map((p,i)=>{let a=road[Math.max(0,i-1)],b=road[Math.min(i+1,road.length-1)],t=Math.atan2(b.y-a.y,b.x-a.x);return d=>[p.x-d*Math.sin(t),p.y+d*Math.cos(t)]});
+ for(const [width,color,d] of [[1.12,'#362e2288',0],[1,'#896648',0],[.84,'#cca875',0],[.16,'#ad8357',-.235],[.16,'#ad8357',.235],[.055,'#926742',-.235],[.055,'#926742',.235]]){
+ c.beginPath();pts.forEach(f=>c.lineTo(...f(d)));c.lineWidth=width;c.strokeStyle=color;c.stroke()}
+ for(let f of pts)for(let j=0;j<10;j++){let [x,y]=f(j<5?(rand()-.5)*.84:(rand()<.5?-1:1)*(.39+rand()*.18)),r=.018+rand()*.053;c.fillStyle=['#615446aa','#fff0c899','#a58e72','#e3c391'][j%4];c.fillRect(x,y,r,r*.7)}
+ c.restore()}
+ }
+ ctx.drawImage(ground,0,0,W,H)
+}
+function block(c,x,y,w,h){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function disc(c,x,y,r){ctx.fillStyle=c;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
 function drawInfantry(e){
-  const heavy=e.kit==='heavy',light=e.kit==='light';
-  ctx.save();ctx.translate(e.x,e.y);if(e.boss)ctx.scale(1.2,1.2);
-  const black='#101019',purple='#a16ae8',width=heavy?.27:light?.15:.19;
-  if(e.slow>0){
-    ctx.beginPath();ctx.arc(0,0,heavy?.44:.35,0,Math.PI*2);
-    ctx.strokeStyle='#a5edff';ctx.lineWidth=.065;ctx.stroke();
-  }
-  for(const side of [-1,1]){
-    ctx.save();ctx.scale(side,1);
-    ctx.fillStyle=heavy?black:'#433456';
-    ctx.fillRect(.035,.13,width-.02,heavy?.23:.17);
-    ctx.fillStyle=heavy?black:'#74459e';
-    ctx.fillRect(width-.08,-.14,heavy?.23:.15,heavy?.31:.24);
-    ctx.fillStyle=heavy?'#615775':'#ae8ac9';
-    ctx.fillRect(width-.06,-.13,heavy?.19:.11,.04);
-    ctx.restore();
-  }
-  ctx.fillStyle='#442163';ctx.fillRect(-width,-.09,width*2,.32);
-  ctx.fillStyle=heavy?purple:'#8759b8';ctx.fillRect(-width+.025,-.08,width*2-.05,.27);
-  if(heavy){ctx.fillStyle='#d1a1ff';ctx.fillRect(-.2,.105,.4,.05);}
-  const r=heavy?.235:light?.167:.19;
-  ctx.beginPath();ctx.arc(0,-.135,r,0,Math.PI*2);
-  ctx.fillStyle=light?'#d5b0ff':heavy?'#9951df':black;ctx.fill();
-  ctx.strokeStyle=heavy?'#e2bbff':light?'#462663':'#b395d1';ctx.lineWidth=.035;ctx.stroke();
-  if(light){ctx.fillStyle=black;ctx.fillRect(-.032,-.135-r,.064,2*r);}
-  if(e.type==='elite'||e.boss){
-    ctx.strokeStyle=e.boss?'#ffdc65':'#fff';ctx.lineWidth=.065;
-    for(let y of (e.boss?[-.21,-.08]:[-.15])){
-      ctx.beginPath();ctx.moveTo(-.14,y);ctx.lineTo(0,y+.08);ctx.lineTo(.14,y);ctx.stroke();
-    }
-  }
-  ctx.restore();
+ const heavy=e.kit==='heavy',w=heavy?.35:.24,ink='#171d25',paint=e.ally?colors[state.faction]:e.boss?'#c69636':e.stunRadius?'#31879b':e.type==='elite'?'#555372':'#83599c';
+ ctx.save();ctx.translate(e.x,e.y);if(e.boss)ctx.scale(1.2,1.2);
+ disc('#141c2288',.055,.08,w+.06);
+ if(e.slow>0){ctx.strokeStyle='#a5edff';ctx.lineWidth=.05;ctx.stroke()}
+ for(let side of [-1,1]){
+ block(ink,side*.115-.07,.09,.14,.23);
+ disc(ink,side*w*.76,0,w*.52);disc(paint,side*w*.76,-.025,w*.42);
+ block('#ffffff77',side*w*.76-.06,-.105,.12,.034)}
+ block(ink,-w*.66,-.17,1.32*w,.4);block('#535b50',-w*.56,0,1.12*w,.18);
+ block('#10151a',-.18,.09,heavy?.65:.56,heavy?.13:.085);block('#a3aaa3',-.14,.09,.46,.032);
+ disc(ink,0,-.105,w*.78);disc(paint,0,-.135,w*.66);disc('#ffffff42',-.05,-.2,w*.29);
+ block(ink,-.145,-.075,.29,.09);block(e.stunRadius?'#68efff':'#f7d894',-.11,-.06,.22,.034);
+ if(e.stunRadius){for(let side of (e.stunRadius===2?[-1,1]:[-1])){block(ink,side*.24-.038,-.36,.076,.35);disc('#66fbff',side*.24,-.36,.08)}
+ block('#ffdf42',-.08,-.27,.16,.09)}
+ else if(e.boss||e.type==='elite'){ctx.strokeStyle=e.boss?'#ffe070':'white';ctx.lineWidth=.052;for(let y of e.boss?[-.32,-.22]:[-.21]){ctx.beginPath();ctx.moveTo(-.125,y-.05);ctx.lineTo(0,y+.02);ctx.lineTo(.125,y-.05);ctx.stroke()}}
+ else block('#eee3bf',-.036,-.27,.072,.16);
+ ctx.restore()
 }
 function drawVehicle(e){
   const tank=e.type.endsWith('Tank'),jeep=e.type==='jeep';
@@ -300,9 +312,9 @@ function drawVehicle(e){
   ctx.save();ctx.translate(e.x,e.y);
   const next=e.road?e.road[e.cursor]:e.target;
   if(next!=null){const p=e.road?next:pos(next),offset=e.road?0:.5;ctx.rotate(Math.atan2(p.y+offset-e.y,p.x+offset-e.x));}
-  ctx.scale(size,size);
+  ctx.scale(size,size);block('#10151a77',-.33,-.25,.78,.66);
   const box=(color,x,y,w,h)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)};
-  const trim=e.boss?'#ffda65':e.type==='heavyTank'?'#ae73df':'#dfbcff';
+  const trim=e.ally?colors[state.faction]:e.boss?'#ffda65':e.type==='heavyTank'?'#ae73df':'#dfbcff';
   if(e.slow>0){ctx.strokeStyle='#a5edff';ctx.lineWidth=.045;ctx.strokeRect(-.4,-.36,.8,.72);}
   for(const side of [-1,1]){
     const y=side*.25-.07;
@@ -313,9 +325,9 @@ function drawVehicle(e){
   }
   box('#261c36',-.34,-.23,.68,.46);
   box(trim,-.31,-.2,.62,.4);
-  box('#74469b',-.28,-.17,.56,.34);
+  box(e.ally?'#496060':'#69487b',-.28,-.17,.56,.34);
   if(tank){
-    box('#392452',-.2,-.15,.36,.3);
+    box(e.ally?'#172929':'#392452',-.2,-.15,.36,.3);
     box(trim,-.14,-.1,.22,.2);
     for(const y of (e.boss?[-.09,.09]:[0])){
       box('#171321',0,y-.055,.5,.11);box(trim,.02,y-.03,.48,.06);
@@ -355,7 +367,7 @@ function hitEnemy(e,damage){
   });
 }
 function fire(a,b,damage,color){hitEnemy(b,damage);state.shots.push({x:a.x,y:a.y,tx:b.x,ty:b.y,t:.13,color});}
-function tick(dt){if(state.phase!=='wave')return;state.elapsed+=dt;let inc=state.faction==='green'?1.02:1,atk=state.faction==='red'?1.02:1;state.buildings.forEach(b=>{if(b&&D[b.type].income)state[D[b.type].income]+=D[b.type].amount*(1+.65*(b.level-1))*dt*inc;});state.spawnClock-=dt;if(state.spawn<state.spawnTotal&&state.spawnClock<=0){spawnEnemy();state.spawnClock=1.0;}
+function tick(dt){if(state.phase!=='wave')return;state.elapsed+=dt;let inc=state.faction==='green'?1.02:1,atk=state.faction==='red'?1.02:1;state.buildings.forEach(b=>{if(b&&D[b.type].income)state[D[b.type].income]+=D[b.type].amount*(1+.65*(b.level-1))*dt*inc;});state.spawnClock-=dt;if(state.spawn<state.spawnTotal&&state.spawnClock<=0){spawnEnemy();state.spawnClock=Math.max(.54,.82-.025*(state.wave-1));}
 let q=state.queue[0];if(q&&has(units[q.type].source)){q.left-=dt;if(q.left<=0){let {hp}=units[q.type];state.troops.push({type:q.type,x:HQ.x+.5,y:HQ.y-.5,hp,max:hp,cool:0});state.queue.shift();}}
 let paths=fieldDistances();for(let e of state.enemies){if(e.hp<=0)continue;e.attack-=dt;e.slow=Math.max(0,(e.slow||0)-dt);
 if(e.road)followRoad(e,e.speed*(e.slow>0?.4:1)*dt);else {let p=pos(e.cell);if(e.target===null||state.buildings[e.target]){let best=nextStep(e.cell,paths);e.target=best??null;}
@@ -384,15 +396,8 @@ for(let k of keys){let b=document.createElement('button');b.id='build-'+k;b.inne
 const enemyColor='#a54f43';
 const colors={red:'#e36d61',green:'#91d278',blue:'#83baff',yellow:'#f0ce5f'};
 function geometry(){let r=canvas.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);drawW=r.width;drawH=r.height;if(canvas.width!==Math.round(drawW*dpr)||canvas.height!==Math.round(drawH*dpr)){canvas.width=Math.round(drawW*dpr);canvas.height=Math.round(drawH*dpr);}ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(drawW/W,drawH/H)*zoom;let mx=Math.max(0,(W*scale-drawW)/2),my=Math.max(0,(H*scale-drawH)/2);panX=clamp(panX,-mx,mx);panY=clamp(panY,-my,my);ox=(drawW-W*scale)/2+panX;oy=(drawH-H*scale)/2+panY;}
-function render(){geometry();ctx.clearRect(0,0,drawW,drawH);ctx.fillStyle='#23372c';ctx.fillRect(0,0,drawW,drawH);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);ctx.lineWidth=.025;for(let y=0;y<H;y++)for(let x=0;x<W;x++){ctx.fillStyle=(x+y)%2?'#4b6746':'#506d49';ctx.fillRect(x,y,1,1);ctx.strokeStyle='#3b563c';if($('grid').checked)ctx.strokeRect(x,y,1,1);}
-if(mode==='Path'){
-  ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
-  for(const road of planned){
-    ctx.beginPath();road.forEach(p=>ctx.lineTo(p.x,p.y));
-    ctx.lineWidth=.88;ctx.strokeStyle='#414936';ctx.stroke();
-    ctx.lineWidth=.74;ctx.strokeStyle=roads.includes(road)?'#98815b':'#686e50';ctx.stroke();
-    if(roads.includes(road)){ctx.setLineDash([.12,.15]);ctx.lineWidth=.065;ctx.strokeStyle='#e4d59e';ctx.stroke();ctx.setLineDash([]);}
-  }
+function render(){geometry();ctx.clearRect(0,0,drawW,drawH);ctx.fillStyle='#23372c';ctx.fillRect(0,0,drawW,drawH);ctx.save();ctx.translate(ox,oy);ctx.scale(scale,scale);ctx.lineWidth=.025;landscape();
+if(mode==='Path'){ctx.save();
   for(const i of ridges){
     const {x,y}=pos(i);
     ctx.save();ctx.translate(x,y);ctx.fillStyle='#363f39';ctx.fillRect(.02,.04,.96,.95);
@@ -411,26 +416,22 @@ for(const base of bases){
   if(!active&&state.buildings[base])continue;
   ctx.save();ctx.globalAlpha=active?1:.36;
   ctx.fillStyle=enemyColor;ctx.fillRect(x+.05,y+.05,.9,.9);
-  label(active?['↓','←','↑','→'][bases.indexOf(base)]:'W'+unlockWaves[bases.indexOf(base)],active?.85:.45,x+.5,y+.5);ctx.restore();
-}ctx.save();ctx.translate(HQ.x,HQ.y);ctx.scale(2,2);ctx.translate(-HQ.x,-HQ.y);ctx.fillStyle=colors[state.faction];ctx.fillRect(HQ.x+.06,HQ.y+.06,.88,.88);ctx.fillStyle='#243e39';ctx.fillRect(HQ.x+.15,HQ.y+.15,.7,.7);label('HQ',HQ.x+.5,HQ.y+.52,.31);health(HQ.x+.5,HQ.y+.5,state.hp,600);ctx.restore();
-state.buildings.forEach((b,i)=>{if(!b)return;let {x,y}=pos(i),t=b.type;ctx.fillStyle='#283b30';ctx.fillRect(x+.12,y+.17,.81,.78);ctx.fillStyle=t==='wall'?'#8a9080':D[t].income?'#86774c':D[t].damage?'#354f53':'#4d5961';ctx.fillRect(x+.07,y+.07,.83,.8);ctx.fillStyle=colors[state.faction];ctx.fillRect(x+.07,y+.07,.83,.11);if(t==='shock'){ctx.fillStyle='#a1aab1';ctx.fillRect(x+.26,y+.62,.48,.18);ctx.fillStyle='#e7e6dc';ctx.fillRect(x+.38,y+.24,.24,.43);ctx.fillStyle='#87949d';for(let j=0;j<4;j++)ctx.fillRect(x+.32,y+.29+j*.085,.36,.045);ctx.strokeStyle='#dce6eb';ctx.lineWidth=.085;ctx.beginPath();ctx.moveTo(x+.5,y+.26);ctx.lineTo(x+.5,y+.13);ctx.lineTo(x+.65,y+.13);ctx.lineTo(x+.65,y+.21);ctx.stroke();}else label(D[t].icon,x+.48,y+.48,.28);if(b.level>1)label(''+b.level,x+.75,y+.75,.18);if(b.hp<maxHP(b))health(x+.5,y+.5,b.hp,maxHP(b));if(b.disabledUntil>state.elapsed){ctx.fillStyle='#102638dc';ctx.fillRect(x+.04,y+.04,.92,.92);label('Ⅱ',x+.5,y+.49,.56,'#7feaff');}if(i===selected){ctx.strokeStyle='#eaf8ba';ctx.lineWidth=.06;ctx.strokeRect(x+.03,y+.03,.94,.94);if(D[t].range){ctx.strokeStyle='#eaf8ba88';ctx.lineWidth=.035;ctx.beginPath();ctx.arc(x+.5,y+.5,D[t].range,0,Math.PI*2);ctx.stroke();}}});
+  label(active?['↓','←','↑','→'][bases.indexOf(base)]:'W'+unlockWaves[bases.indexOf(base)],x+.5,y+.5,active?.72:.42);ctx.restore();
+}ctx.save();ctx.translate(HQ.x,HQ.y);ctx.scale(2,2);ctx.translate(-HQ.x,-HQ.y);ctx.fillStyle=colors[state.faction];ctx.fillRect(HQ.x+.06,HQ.y+.06,.88,.88);ctx.fillStyle='#243e39';ctx.fillRect(HQ.x+.15,HQ.y+.15,.7,.7);for(let j of [.1,.73]){block('#1b272a',j+HQ.x,HQ.y+.22,.17,.58);block('#99a99c',j+HQ.x,HQ.y+.21,.17,.09)}label('HQ',HQ.x+.5,HQ.y+.52,.31);health(HQ.x+.5,HQ.y+.5,state.hp,600);ctx.restore();
+state.buildings.forEach((b,i)=>{if(!b)return;let {x,y}=pos(i),t=b.type;ctx.fillStyle='#283b30';ctx.fillRect(x+.12,y+.17,.81,.78);ctx.fillStyle=t==='wall'?'#8a9080':D[t].income?'#86774c':D[t].damage?'#354f53':'#4d5961';ctx.fillRect(x+.07,y+.07,.83,.8);ctx.fillStyle=colors[state.faction];ctx.fillRect(x+.07,y+.07,.83,.11);ctx.save();ctx.translate(x,y);
+block('#18232b',.08,.7,.82,.2);block('#bcc7ba',.08,.19,.81,.045);
+for(let j=0;j<5;j++)block('#0a181e55',.13+j*.15,.24,.035,.46);
+if(t==='mg'||t==='cannon'||t==='rocket'){
+ disc('#14202a',.49,.51,.33);disc(colors[state.faction],.49,.48,.27);
+ disc(b.level>=3?'#101416':'#66767e',.49,.48,.20);
+ ctx.save();ctx.translate(.49,.48);ctx.rotate(.55);
+ for(let a of t==='mg'?[-.076,.076]:[0]){let w=t==='mg'?.075:.17;block('#10191d',a-w/2,-.53,w,.52);block('#a6b8b8',a-w/2,-.51,w*.3,.44)}
+ ctx.restore()
+}else if(t==='wall'){for(let j=0;j<3;j++){block('#a7a89a',.1,.23+j*.21,.76,.17);block('#555951',j%2?.31:.62,.23+j*.21,.045,.17)}}
+else if(t!=='shock'){block('#1d2829',.22,.45,.51,.4);block('#abb6a4',.15,.27,.67,.07);block('#283334',.65,.09,.14,.31);block('#c2c9b9',.65,.08,.14,.06)}
+ctx.restore();if(t==='shock'){ctx.fillStyle='#a1aab1';ctx.fillRect(x+.26,y+.62,.48,.18);ctx.fillStyle='#e7e6dc';ctx.fillRect(x+.38,y+.24,.24,.43);ctx.fillStyle='#87949d';for(let j=0;j<4;j++)ctx.fillRect(x+.32,y+.29+j*.085,.36,.045);ctx.strokeStyle='#dce6eb';ctx.lineWidth=.085;ctx.beginPath();ctx.moveTo(x+.5,y+.26);ctx.lineTo(x+.5,y+.13);ctx.lineTo(x+.65,y+.13);ctx.lineTo(x+.65,y+.21);ctx.stroke();}else if(!D[t].range&&t!=="wall") label(D[t].icon,x+.48,y+.62,.28);if(b.level>1)label(''+b.level,x+.75,y+.75,.18);if(b.hp<maxHP(b))health(x+.5,y+.5,b.hp,maxHP(b));if(b.disabledUntil>state.elapsed){ctx.fillStyle='#102638dc';ctx.fillRect(x+.04,y+.04,.92,.92);label('Ⅱ',x+.5,y+.49,.56,'#7feaff');}if(i===selected){ctx.strokeStyle='#eaf8ba';ctx.lineWidth=.06;ctx.strokeRect(x+.03,y+.03,.94,.94);if(D[t].range){ctx.strokeStyle='#eaf8ba88';ctx.lineWidth=.035;ctx.beginPath();ctx.arc(x+.5,y+.5,D[t].range,0,Math.PI*2);ctx.stroke();}}});
 for(let e of state.enemies){
-if(e.vehicle)drawVehicle(e);else if(e.kit)drawInfantry(e);
-else {
-  ctx.save();ctx.translate(e.x,e.y);
-  if(e.stunRadius===2){
-    ctx.beginPath();ctx.arc(0,0,.39,0,2*Math.PI);
-    ctx.strokeStyle='#ffed56';ctx.lineWidth=.055;ctx.stroke();
-  }
-  ctx.beginPath();ctx.arc(0,0,.29,0,2*Math.PI);
-  ctx.fillStyle=enemyColor;ctx.fill();
-  ctx.strokeStyle=e.slow>0?'#e5fbff':'#81e5ff';ctx.lineWidth=.065;ctx.stroke();
-  ctx.beginPath();ctx.arc(0,0,.29,-Math.PI*.8,-Math.PI*.2);
-  ctx.strokeStyle='#ffec78';ctx.stroke();
-  ctx.beginPath();ctx.moveTo(.04,-.22);ctx.lineTo(-.15,.035);ctx.lineTo(-.025,.035);
-  ctx.lineTo(-.06,.22);ctx.lineTo(.15,-.04);ctx.lineTo(.025,-.04);
-  ctx.closePath();ctx.fillStyle='#ffec78';ctx.fill();ctx.restore();
-}health(e.x,e.y-(e.boss?.19:e.vehicle||e.kit==='heavy'?.09:0),e.hp,e.max);}for(let t of state.troops){ctx.fillStyle=colors[state.faction];let r=t.type==='tank'?.29:.15;ctx.fillRect(t.x-r,t.y-r,2*r,2*r);health(t.x,t.y,t.hp,t.max);}for(let s of state.shots){ctx.strokeStyle=s.color;ctx.lineWidth=.055;ctx.beginPath();ctx.moveTo(s.x,s.y);if(s.shock){let dx=s.tx-s.x,dy=s.ty-s.y;for(let j=1;j<6;j++){let f=j/6,k=j%2?.08:-.08;ctx.lineTo(s.x+dx*f-dy*k,s.y+dy*f+dx*k);}}ctx.lineTo(s.tx,s.ty);ctx.stroke();}ctx.restore();}
+if(e.vehicle)drawVehicle(e);else drawInfantry(e);health(e.x,e.y-(e.boss?.19:e.vehicle||e.kit==='heavy'?.09:0),e.hp,e.max);}for(let t of state.troops){const u={x:t.x,y:t.y,type:'lightTank',ally:true};if(t.type==='tank')drawVehicle(u);else drawInfantry(u);health(t.x,t.y-.08,t.hp,t.max);}for(let s of state.shots){ctx.strokeStyle=s.color;ctx.lineWidth=.055;ctx.beginPath();ctx.moveTo(s.x,s.y);if(s.shock){let dx=s.tx-s.x,dy=s.ty-s.y;for(let j=1;j<6;j++){let f=j/6,k=j%2?.08:-.08;ctx.lineTo(s.x+dx*f-dy*k,s.y+dy*f+dx*k);}}ctx.lineTo(s.tx,s.ty);ctx.stroke();}ctx.restore();}
 function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)){
   wave=clamp(wave,1,waveLimit(level));
   const fmt=n=>Number(n.toFixed(3));
@@ -470,8 +471,8 @@ function renderFAQ(level=state.level,wave=state.wave+(state.phase==='build'?1:0)
   $('faqPanel').innerHTML='<h2>FAQs</h2><p>'+(mode||'Roam')+' · Level '+level+' · 30 × 30</p>'+
     '<h3>Enemy stats</h3><label>Stage <select id="faqStage">'+options(Math.max(20,level,state.level),level)+'</select></label> <label>Wave <select id="faqWave">'+options(waveLimit(level),wave)+'</select></label><p>Machine guns deal 75% damage to vehicles. Cannons prioritize vehicles and deal 150% damage to them. Rockets deal normal damage.</p><p>HP and speed include stage boosts. Troop and building hits show damage / seconds between attacks.</p>'+'<div style="overflow-x:auto">'+overview+'</div>'+
     section('How do levels work?', '<p>Defend the central 600 HP headquarters for '+waveLimit(level)+' waves. Levels 1 and 2 have 10 waves. Each subsequent level adds two waves up to 18. Roam allows detours. Path follows winding roads. Rocky ridges prevent building and block direct fire, including shock towers. Rockets can fire over ridges. North starts every level. East joins on wave 4 from level 3, south on wave 7 from level 6 and west on wave 9 from level 9. Faded bases show their activation wave. Solid arrows and route lines preview incoming enemies. The counts above the map split the usual wave total. Keep future routes open. Leave each active entrance and all four HQ tiles open. Build between waves and train during combat. Home pauses the battle.</p><p>Choose Next level after victory to start fresh. Restart repeats the current level. Each mode tracks its level until you reload the game. Switching modes ends your current battle.</p><p>Start with 300 gold, 320 lumber and no oil. Clear five or more waves for a research preview of twice the number of cleared waves squared. Points cannot be spent yet.</p>')+
-    section('Waves, enemies & rewards','<p>One enemy arrives per second after a 0.3 second delay. Heavy Troops join on wave 2, Jeeps on 3, Humvees and Stunners on 4, Elites on 5, Light Tanks on 6, Super Stunners on 7, Heavy Tanks on 8 and Armored Carriers on 9. Wave 10 ends with a Boss Tank. On defeat, Stunners disable towers within one tile and Super Stunners (gold ring) reach two tiles. Both effects last two seconds. A pause symbol marks disabled towers. A boss arrives last every fifth wave. G = gold, L = lumber, O = oil.</p>'+table(['Wave',...enemyNames,'G','L'],waves)+'<p>Each kill pays 2 gold plus 0.3 per wave number. Each clear also earns 5% of remaining gold, rounded down. Survivors stay. Unfinished orders are refunded.</p>')+
-    section('Enemy stats & boosters','<p>Enemies start with 2% extra HP. Base HP rises by 14 on each of waves 2 and 3, then by 13 per wave. Speed rises by 0.025 tiles per second each wave before multipliers. Every third level adds a permanent boost for the run. Speed increases 10% at levels 3, 9, 15 and HP increases 10% at 6, 12, 18. This pattern repeats and boosts multiply.</p><p>Level '+level+' boosts · Speed ×'+fmt(b.speed)+' · HP ×'+fmt(b.hp)+'<br>HP / tiles per second, including bonuses</p>'+table(['Wave',...enemyNames],stats)+'<p>Gunners wear striped helmets. Heavy Troops wear purple armor. Stunners carry a lightning symbol. Elites wear a white chevron and Bosses have two gold chevrons. Jeeps have open tops, Humvees have roofs, Armored Carriers have six wheels and tanks have tracks. Boss Tanks have twin barrels. Cyan outlines indicate slowing. Enemies attack troops within 0.8 tiles. Each arrival at HQ deals one hit (14 plus twice the wave number, or 45 for bosses). The enemy immediately returns to its original entrance with its remaining HP and repeats the trip until killed. Clear every enemy to finish the wave.</p>')+
+    section('Waves, enemies & rewards','<p>Enemies arrive every 0.82 seconds at first, accelerating to 0.54 seconds between spawns after a 0.3 second delay. Heavy Troops join on wave 2, Jeeps on 3, Humvees and Stunners on 4, Elites on 5, Light Tanks on 6, Super Stunners on 7, Heavy Tanks on 8 and Armored Carriers on 9. Wave 10 ends with a Boss Tank. On defeat, Stunners disable towers within one tile and Super Stunners (gold ring) reach two tiles. Both effects last two seconds. A pause symbol marks disabled towers. A boss arrives last every fifth wave. G = gold, L = lumber, O = oil.</p>'+table(['Wave',...enemyNames,'G','L'],waves)+'<p>Each kill pays 2 gold plus 0.3 per wave number. Each clear also earns 5% of remaining gold, rounded down. Survivors stay. Unfinished orders are refunded.</p>')+
+    section('Enemy stats & boosters','<p>Enemies start with 2% extra HP. Base HP rises by 14 on each of waves 2 and 3, then by 13 per wave. Speed rises by 0.025 tiles per second each wave before multipliers. Every third level adds a permanent boost for the run. Speed increases 10% at levels 3, 9, 15 and HP increases 10% at 6, 12, 18. This pattern repeats and boosts multiply.</p><p>Level '+level+' boosts · Speed ×'+fmt(b.speed)+' · HP ×'+fmt(b.hp)+'<br>HP / tiles per second, including bonuses</p>'+table(['Wave',...enemyNames],stats)+'<p>Gunners wear striped helmets. Heavy Troops wear purple armor. Stunners carry one cyan coil and Super Stunners carry two. Elites wear a white chevron and Bosses have two gold chevrons. Jeeps have open tops, Humvees have roofs, Armored Carriers have six wheels and tanks have tracks. Boss Tanks have twin barrels. Cyan outlines indicate slowing. Enemies attack troops within 0.8 tiles. Each arrival at HQ deals one hit (14 plus twice the wave number, or 45 for bosses). The enemy immediately returns to its original entrance with its remaining HP and repeats the trip until killed. Clear every enemy to finish the wave.</p>')+
     section('Troops, vehicles & training',Object.values(units).map(u=>'<p><b>'+u.name+' · '+D[u.source].name+'</b><br>'+u.g+' G + '+u.o+' O · '+u.time+' seconds<br>'+u.hp+' HP · '+u.speed+' tiles per second<br>'+u.damage+' damage every '+u.rate+' seconds · '+u.range+' tile range</p>').join('')+'<p>Queue up to five orders. Units deploy beside HQ and pursue the closest enemy. A refinery supplies oil for tanks.</p>')+
     section('What does each color do?',Object.entries({red:'2% more tower and troop damage',green:'2% more production and kill gold',blue:'2% more building HP, excluding HQ',yellow:'2% shorter training time'}).map(([name,desc])=>'<p><b style="color:'+colors[name]+'">'+name.toUpperCase()+'</b> · '+desc+'</p>').join('')+'<p>Choose a faction before building or starting wave 1. Tables show base values before faction bonuses.</p>')+
     section('Building & upgrade costs','<p>Level 1 is the purchase price. Higher rows show the cost of each upgrade. G = gold, L = lumber. Buildings and upgrades use no oil. Repairs cost 1 lumber per 5 missing HP, rounded up. Selling returns half the original gold and lumber, rounded down.</p>'+upgrades.join(''));

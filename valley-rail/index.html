@@ -1,0 +1,128 @@
+<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Valley Rail</title>
+<style>
+body{margin:0;background:#193731;color:#fffae9;font:14px system-ui}canvas{position:fixed;touch-action:none}header,footer,aside{position:fixed;padding:12px;background:#142f2af5;box-shadow:0 4px 20px #132b2640}header,footer{left:0;right:0}header{display:flex;align-items:center;justify-content:space-between}strong{font: bold 22px Georgia;color:#ffdf94}footer{bottom:0;text-align:center}button,select,input{font:bold 13px system-ui;padding:10px 11px;background:#30534b;color:ivory;border:0;border-radius:9px;margin:2px;cursor:pointer}button:hover,.on{background:#ffdc89;color:#18342d}aside{right:9px;top:85px;padding:3px;border-radius:10px}aside button{display:block;width:39px}dialog{background:#183a34;color:ivory;border:1px solid #527567;border-radius:18px;width:min(360px,85vw);line-height:1.7}dialog::backdrop{background:#10252380}h2{font:24px Georgia;color:#ffdc89;margin:4px 0 14px}#msg{padding:5px;color:#ffdf94}small{color:#bad7c9}
+</style>
+<canvas id="map"></canvas><header><div><strong>Valley Rail</strong><br><small id="region"></small></div><div id="fund"></div><button onclick="regions()">Map</button></header>
+<aside><button onclick="zoom(1.35)">＋</button><button onclick="zoom(.74)">−</button><button onclick="home()">⌂</button><button id="spd" onclick="speed=speed==1?4:1;this.innerText=speed+'×'">1×</button></aside>
+<footer><small id="info"></small><div id="msg"></div><div id="nav"></div></footer><dialog id="box"></dialog>
+<script>
+const $=id=>document.getElementById(id),c=$('map'),g=c.getContext('2d'),K='valleyRail3',names=['Smoky Valley','Copper Ridge','Dry Basin'],goods=['Lumber','Coal','Oil','Iron'],types=['Sawmill','Coal mine','Oil field','Iron mine','Depot'],cars=['Flatbed','Hopper','Tanker','Hopper'],goal=[100,200,350],start=80200,target=77404
+function fresh(i){return {i,edges:[[start-1,start]],sites:[{p:start,n:['Loudon','High Pass','Mesa'][i],k:4,l:1,h:0,a:[80,0,0,0],need:0}],money:900,earned:0,claims:[],v:1,power:1,at:start,car:0,time:Date.now(),bonus:0}}
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch{}
+S??={world:names.map((_,i)=>fresh(i)),idx:0,tokens:5,toy:[],pieces:[10,10,1],paint:'#b84235'}
+let w=S.world[S.idx],x,y,z,W,H,mode='',line=[],speed=1,follow=false,toy=false,report='',tick=0
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch{$('region').textContent='Storage unavailable'}}
+const X=p=>p%400,Y=p=>Math.floor(p/400),dist=(a,b)=>Math.hypot(X(a)-X(b),Y(a)-Y(b)),site=(p,r=w)=>r.sites.find(s=>s.p==p),cap=s=>60*s.l+60*(1+s.h),esc=t=>t.replace(/[&<>"']/g,a=>'&#'+a.charCodeAt(0)+';'),btn=(t,f,a=false)=>'<button class="'+(a?'on':'')+'" onclick="'+f+'">'+t+'</button>'
+function modal(title,html){$('box').innerHTML='<button style="float:right" onclick="closeBox()">✕</button><h2>'+title+'</h2>'+html;$('box').showModal()}
+function closeBox(){$('box').close();save();ui()}
+function resize(){W=c.width=innerWidth;H=c.height=innerHeight}
+onresize=resize;resize()
+function home(){follow=false;x=202;y=196.5;z=Math.min(W/12,H/18,51)}
+home()
+function zoom(a){z=Math.max(1,Math.min(80,z*a))}
+function path(r,a,b){let G={},prev={[a]:null},q=[a];for(let [u,v] of r.edges){(G[u]??=[]).push(v);(G[v]??=[]).push(u)}
+for(let u of q){if(u===b){let l=[];while(u!=null){l.unshift(u);u=prev[u]}return l}
+for(let v of G[u]||[])if(!(v in prev)){prev[v]=u;q.push(v)}}}
+function terrain(p){let a=X(p),b=Y(p);if(dist(p,start)<10)return 0
+return Math.abs((a+5*Math.sin(b/7))%40-18)<2?1:Math.sin(a*.23)+Math.cos(b*.21)>1.5-w.i*.2?2:0}
+function step(r,dt){
+r.money+=dt*.35
+for(let s of r.sites)if(!s.need&&s.k<4)s.a[s.k]=Math.min(cap(s),s.a[s.k]+dt*s.l)
+let t=r.trip;if(!t)return
+let a=site(t.l[0],r),b=site(t.l.at(-1),r),m=t.l.length-1
+if(!t.back&&!t.load){if(t.stop){r.trip=null;return}t.load=Math.min(10*r.power,Math.floor(a.a[t.k]),b.need||Math.floor(cap(b)-b.a[t.k]));if(!t.load)return;a.a[t.k]-=t.load}
+t.d+=(t.back?-1:1)*dt*(1.5+r.v)
+if(t.d>=m){t.d=m;t.back=true
+if(b.need){b.need-=t.load;if(!b.need)r.built=(r.built||0)+1}
+else{b.a[t.k]+=t.load;if(a.k<4)r.earned+=t.load}
+r.money+=t.load*3;t.load=0}
+if(t.back&&t.d<=0){r.at=a.p;t.back=false;t.d=0;if(t.stop||t.build&&!b.need)r.trip=null}}
+function catchup(r){let elapsed=(Date.now()-r.time)/1000;if(elapsed>10){let cash=r.money;for(let i=0;i<Math.min(7200,Math.floor(elapsed));i++)step(r,1);r.bonus+=Math.floor(r.money-cash)}r.time=Date.now()}
+function awake(){catchup(w);if(w.bonus)modal('Back on the line','Idle income of $'+w.bonus+' credited · 2 hour limit<p>'+btn('Collect','bonus(0)')+btn('Demo 2× · no ad','bonus(1)',true))}
+function bonus(n){w.money+=w.bonus*n;w.bonus=0;closeBox()}
+function ui(){
+$('region').textContent=toy?'WOODEN TOY BOX':names[w.i]+'  ·  400 × 400'
+$('fund').innerHTML='$'+Math.floor(w.money)+'<br><small>◆ '+S.tokens+' tokens</small>'
+let t=w.trip
+$('info').textContent=toy?'Available · '+S.pieces.join(' / '):t?(t.back?'Returning':t.load?t.load+' '+goods[t.k]+' aboard':'Waiting for cargo or space')+' · '+site(t.l.at(-1)).n+' · '+(site(t.l.at(-1)).need||'Open'): 'Engine at '+site(w.at).n+' · '+cars[w.car]+' · '+w.earned+'/'+goal[w.i]+' collected'
+$('msg').textContent=report||(toy?'Tap to lay a piece. Tap again to reclaim it.':mode==='rail'?'Tap a track, then waypoints. Drag to pan.':!site(target)?path(w,start,target)?'Tap the gold marker to supply the mine.':'Connect your depot to the gold marker with Rail.':'Tap a building for stock and upgrades.')
+const markup=toy?['Straight','Curve','Bridge'].map((n,i)=>btn(n,'choose('+i+')',piece===i)).join('')+btn('Shop','shop()')+btn('Exit','toggleToy()'):mode==='rail'?btn('Build $'+cost(),'build()',true)+btn('Undo','line.pop();ui()')+btn('Cancel','reset()'):btn('Rail','rail()',true)+btn('Depots','list()')+btn('Train','train()')+btn('Goals','goals()');const bar=$('nav');if(bar.lastMarkup!==markup){bar.innerHTML=markup;bar.lastMarkup=markup}}
+function reset(){mode='';line=[];report='';follow=false;ui();save()}
+function rail(){reset();mode='rail';ui()}
+function segments(){return line.slice(1).map((v,i)=>[line[i],v]).filter(([a,b])=>!w.edges.some(([u,v])=>a==u&&b==v||a==v&&b==u))}
+function cost(){return segments().reduce((n,[a,b])=>n+[3,9,18][terrain(b)],0)}
+function build(){if(!cost()||w.money<cost())return note('Check track length and funds');w.money-=cost();w.edges.push(...segments());reset()}
+function note(s){report=s;ui()}
+function tap(p){
+report=''
+if(toy)return playPiece(p)
+if(mode==='rail'){
+if(!line.length&&!w.edges.flat().includes(p))return note('Start on existing track')
+if(line.length){let a=line.at(-1);while(a!=p){a+=Math.sign(X(p)-X(a))+400*Math.sign(Y(p)-Y(a));line.push(a)}}else line.push(p)
+return ui()}
+if(site(p))return detail(p)
+if(!w.edges.flat().includes(p))return note('Lay rail here first.')
+modal('Build beside rail','Choose a site. Dispatch lumber from a depot to finish it.<p>'+types.map((n,i)=>btn(n+' · '+[10,30,40,30,20][i]+' wood','place('+p+','+i+')')).join(''))}
+function place(p,k){w.sites.push({p,n:types[k]+' '+w.sites.length,k,l:1,h:0,need:[10,30,40,30,20][k],a:[0,0,0,0]});closeBox();if(!w.trip&&site(w.at).k===4&&w.car===0)send(p,0);else train()}
+function send(p,k){let a=site(w.at),b=site(p),l=path(w,w.at,p)
+if(w.trip||!l||l.length<2||b.k!==4&&!b.need||b.need&&k!==0||cars[k]!==cars[w.car]||a.k!==4&&a.k!==k)return alert('Check the route, source, and matching freight car. Construction needs a flatbed.')
+w.trip={l,k,d:0,build:!!b.need,load:0};closeBox();reset()}
+function detail(p){let a=site(p)
+modal(esc(a.n),a.need?a.need+' lumber still needed. '+btn('Train','train()'):'Level '+a.l+' · Capacity '+cap(a)+' each<p>'+goods.map((n,i)=>n+' '+Math.floor(a.a[i])).join(' · ')+'<p>'+btn('Rename','renameSite('+p+')')+(a.l<5?btn('Upgrade $150','upgrade('+p+',0)'):'')+(a.k===4?btn('Storage +60 · $100','storage('+p+')'):'')+btn('Train','train()'))}
+function renameSite(p){let a=site(p),n=prompt('Name',a.n);if(n?.trim())a.n=n.trim().slice(0,22);detail(p)}
+function upgrade(p,h){let a=site(p),v=h?100:150;if(w.money<v)return alert('Insufficient funds');w.money-=v;if(h)a.h++;else a.l++;closeBox()}
+function storage(p){let a=site(p);if(a.h>=5)return alert('All five bays occupied');upgrade(p,1)}
+function list(){modal('Stations',w.sites.map(a=>btn(esc(a.n)+' ↗','jump('+a.p+')')).join('<br>'))}
+function jump(p){reset();x=X(p);y=Y(p);z=38;closeBox();detail(p)}
+function train(){let a=site(w.at),t=w.trip
+modal('Engine 01',(t?esc(a.n)+' → '+esc(site(t.l.at(-1)).n)+'<p>'+btn('Follow','closeBox();follow=true')+btn('Stop after return','w.trip.stop=true;closeBox()'):'At '+esc(a.n)+'<p>Choose cargo and car<p>'+goods.map((n,i)=>btn(n+' · '+cars[i],'w.car='+i+';train()',w.car===i)).join('')+'<p>Deliver repeatedly to<br>'+w.sites.filter(b=>a!==b&&(b.need||b.k===4)).map(b=>btn(esc(b.n),'send('+b.p+',w.car)')).join('')+'<p>Move empty to<br>'+w.sites.filter(b=>!b.need&&a!==b).map(b=>btn(esc(b.n),'move('+b.p+')')).join(''))+'<hr>'+btn('Speed '+w.v+' ↑ $120','boost(0)')+btn(w.power+' cars ↑ $160','boost(1)'))}
+function move(p){let l=path(w,p,w.at);w.trip={l,d:l.length-1,back:true,stop:true,k:0,load:0};closeBox()}
+function boost(k){let n=k?'power':'v',v=k?160:120;if(w.money<v||w[n]>=5)return alert('Need funds or at max level');w[n]++;w.money-=v;train()}
+function regions(){follow=false;x=y=199.5;z=Math.min(W,H-210)/402;note('Tap the overview to zoom in. ⌂ returns home.')}
+function goals(){modal('Smoky Valley','Tap Rail, the red engine, then the gold marker. Add bends by tapping intermediate points. Build, then tap the marker and choose Coal mine.<p>After the train returns, move it empty to the mine. Choose Coal and deliver to your depot. Build a sawmill before you run out of lumber.<p>Track $3 · Bridge $9 · Tunnel $18<p>Collected '+w.earned+' / 100 · Optional rewards<p>'+['Finish a building','Collect 100 units'].map((n,i)=>w.claims.includes(i)?'✓ '+n:btn(n+' +5','claim('+i+')')).join('<br>'))}
+function claim(i){if(i?w.earned<100:!w.built)return alert('Still in progress');w.claims.push(i);S.tokens+=5;goals();save()}
+let pts={},drag=false,span=()=>{let [a,b]=Object.values(pts);return b?Math.hypot(a.x-b.x,a.y-b.y):0}
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);pts[e.pointerId]={x:e.clientX,y:e.clientY};drag=!!span();follow=false}
+c.onpointermove=e=>{let a=pts[e.pointerId];if(!a)return;let d=span(),u=e.clientX-a.x,v=e.clientY-a.y;if(!drag&&Math.hypot(u,v)<6)return;drag=true;a.x+=u;a.y+=v;if(d)zoom(span()/d);else{x=Math.max(0,Math.min(399,x-u/z));y=Math.max(0,Math.min(399,y-v/z))}}
+c.onpointercancel=e=>delete pts[e.pointerId]
+c.onpointerup=e=>{delete pts[e.pointerId];if(drag)return;let a=Math.round(x+(e.clientX-W/2)/z),b=Math.round(y+(e.clientY-H/2)/z);if(Math.min(a,b)<0||Math.max(a,b)>399)return;if(z<8){x=a;y=b;z=32;return note('')}tap(a+400*b)}
+c.onwheel=e=>zoom(e.deltaY<0?1.2:.83)
+function rect(f,a,b,u,v){g.fillStyle=f;g.fillRect(a,b,u,v)}
+function tri(f,a,b,r,h){g.fillStyle=f;g.beginPath();g.moveTo(a-r,b);g.lineTo(a,b-h);g.lineTo(a+r,b);g.fill()}
+const bg=document.createElement('canvas');bg.width=bg.height=400;let ctx=bg.getContext('2d')
+for(let p=0;p<160000;p++){let a=X(p),b=Y(p);ctx.fillStyle=['hsl(77 31% '+(56+4*Math.sin(a*.46+b*.21)+3*Math.cos(b*.81))+'%)','#569da5','#858976'][terrain(p)];ctx.fillRect(a,b,1,1)}
+function track(a,b,preview){
+let dx=X(b)-X(a),dy=Y(b)-Y(a),l=Math.hypot(dx,dy),k=terrain(b)
+g.save();g.translate(X(a),Y(a));g.rotate(Math.atan2(dy,dx))
+rect(preview?'#ffe66e':k===1?'#864e32':k===2?'#152926':'#988267',-.08,-.2,l+.16,.4)
+if(z>8){for(let i=0;i<l;i+=.18)rect('#584538',i,-.17,.07,.34)
+for(let h of [-.1,.1]){rect('#34393c',0,h-.025,l,.06);rect(preview?'#ffea62':'#f4edcd',0,h-.025,l,.025)}}
+else rect('#352922',0,0,l,2/z)
+g.restore()}
+function house(a,b,r,roof){g.save();g.translate(a,b);g.scale(r,r);rect('#33423044',-.3,-.32,1,.46);rect('#e8bd82',-.5,-.43,1,.43);rect('#9c6344',.28,-.43,.22,.43);rect('#563d32',-.15,-.33,.23,.33);for(let j of [-.41,.14])rect('#35484b',j,-.31,.12,.16);rect(roof,-.56,-.74,1.1,.34);rect('#ffddab',-.56,-.42,1.1,.045);rect('#583f38',.24,-.88,.12,.25);g.restore()}
+function draw(){
+let t=w.trip,l=t?t.l:[w.at,w.at],d=t?t.d:0,i=Math.min(l.length-2,Math.floor(d)),a=l[i],b=l[i+1],dx=X(b)-X(a),dy=Y(b)-Y(a),u=X(a)+dx*(d-i),v=Y(a)+dy*(d-i)
+if(follow){x=u;y=v}
+g.setTransform(1,0,0,1,0,0);rect('#243e37',0,0,W,H);g.translate(W/2-x*z,H/2-y*z);g.scale(z,z);g.imageSmoothingEnabled=true;g.drawImage(bg,-.5,-.5,400,400)
+if(z>=8)for(let j=Math.max(0,Math.floor(y-H/z/2));j<=Math.min(399,y+H/z/2+2);j++)for(let h=Math.max(0,Math.floor(x-W/z/2));h<=Math.min(399,x+W/z/2+1);h++){
+let p=j*400+h,k=terrain(p),q=Math.abs(Math.sin(p*153.2)*641)%1
+if(k===2){tri('#626b5d',h,j+.4,.72,1.35);tri('#bbb696',h-.18,j+.18,.35,1.1)}
+else if(k===1)rect('#b0e6d97a',h-.3,j+q-.5,.5,.04)
+else if(q<.31){rect('#34432344',h,j,.52,.13);rect('#594736',h-.04,j-.3,.09,.4);for(let f=0;f<3;f++)tri(['#274b35','#386344',q<.06?'#c69945':'#568349'][f],h,j-.18*f,.34-f*.055,.56)}
+else rect('#fff3ad55',h+q-.6,j,.11,.05)
+if(mode)rect('#fff9bd88',h-.04,j-.04,.08,.08)}
+for(let [a,b] of w.edges)track(a,b,false)
+for(let i=1;i<line.length;i++)track(line[i-1],line[i],true)
+for(let s of [...w.sites,...(site(target)?[]:[{p:target,n:'Coal site',need:30}])]){
+let h=X(s.p),j=Y(s.p)
+if(z<8){rect('#ffd359',h-3/z,j-3/z,6/z,6/z);continue}
+if(s.k===4){rect('#bfb598',h-2,j-2,4,.22);for(let m=-2;m<=2;m++)house(h+m*.82,j-2.12,.66,m%2?'#a35441':'#435966');for(let m=0;m<s.h;m++)house(h+m+1,j-.28,.83,'#536570')}
+if(!s.need)house(h,j-.28,1.3,s.k===4?'#b54734':'#46545a')
+g.strokeStyle=s.need?'#ffe263':'#fff8da';g.lineWidth=3/z;g.beginPath();g.arc(h,j,.51,0,7);g.stroke()
+g.save();g.translate(h,j-(s.need?.8:1.8));g.scale(1/z,1/z);g.font='bold 12px system-ui';g.textAlign='center';let n=s.n+(s.need?' · '+s.need:'');let r=g.measureText(n).width/2+9;rect('#163832ee',-r,-15,r*2,22);g.fillStyle=s.need?'#ffdf77':'white';g.fillText(n,0,0);g.restore()}
+g.save();g.translate(u,v);g.rotate(Math.atan2(dy,dx));rect('#292f30',-.51,-.27,1,.54);rect('#bd332c',-.48,-.23,.94,.45);rect('#ffce62',.32,-.23,.14,.45);rect('#374750',-.4,-.2,.32,.39);rect('#a9d8d8',-.13,-.16,.07,.32);if(t?.load){rect('#463e38',-1.45,-.2,.88,.4);for(let k=-1;k<=1;k++)rect(t.k?'#888':'#e3b170',-1.4,k*.11-.04,.77,.08)}g.restore()
+if(line.length){g.strokeStyle='#ffe367';g.lineWidth=.09;g.beginPath();g.arc(X(line.at(-1)),Y(line.at(-1)),.42,0,7);g.stroke()}}
+let last=performance.now()
+function frame(now){if(!document.hidden){if(now-last>10000)awake();else step(w,Math.min(.3,(now-last)/1000)*speed);w.time=Date.now();draw();if(now-tick>350){ui();tick=now}}last=now;requestAnimationFrame(frame)}
+onpagehide=save;setInterval(save,2000);awake();ui();requestAnimationFrame(frame)
+</script>

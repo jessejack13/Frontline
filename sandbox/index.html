@@ -66,7 +66,7 @@ main{gap:3px}header button,nav button{min-height:36px;font-size:12px}
 #preview:not([hidden]){justify-content:safe center;overflow-x:auto;gap:3px}#preview canvas{width:24px;height:24px}
 #production{display:flex;gap:12px;overflow-x:auto;white-space:nowrap;font-size:11px;color:#ceebbb;justify-content:safe center}
 #production:empty{display:none}.bar>div{padding:2px 0}
-</style></head><body><main><header><div><button id="goHome">⌂ Home</button><button id="campaign">Level 1</button></div><select id="faction" aria-label="Faction"><option value="red">Red · Infantry +1.8 damage</option><option value="green">Green · +2% income</option><option value="blue">Blue · +2% defense</option><option value="yellow">Yellow · Infantry −1s</option></select></header><div class="bar"><div>GOLD<div class="tally"><b id="gold">0</b><span id="goldGain">+0</span></div><small id="goldRate"></small></div><div>LUMBER<div class="tally"><b id="wood">0</b><span id="woodGain">+0</span></div><small id="woodRate"></small></div><div>OIL<b id="oil">0</b></div></div><div class="panel status"><span><span id="wave"></span> <b id="hp" aria-live="polite"></b></span><b id="phase"></b><span id="enemy"></span></div><div id="production"></div><canvas id="field" aria-label="Battlefield, tap cells to build"></canvas><div class="sub"><div id="hint" aria-live="polite"></div><button class="zoom" id="minus" aria-label="Zoom out">−</button><button class="zoom" id="plus" aria-label="Zoom in">+</button><button id="help" aria-label="How to play">?</button></div>
+button[data-short]:disabled{background:#30373b!important;color:#bbc0c3!important;opacity:1!important;outline:none!important}button[data-short] i,button[data-short] canvas{filter:grayscale(1);opacity:.48}button[data-short]::after{content:attr(data-short);display:block;font-size:11px;line-height:1.2;color:#ff9393;white-space:normal}</style></head><body><main><header><div><button id="goHome">⌂ Home</button><button id="campaign">Level 1</button></div><select id="faction" aria-label="Faction"><option value="red">Red · Infantry +1.8 damage</option><option value="green">Green · +2% income</option><option value="blue">Blue · +2% defense</option><option value="yellow">Yellow · Infantry −1s</option></select></header><div class="bar"><div>GOLD<div class="tally"><b id="gold">0</b><span id="goldGain">+0</span></div><small id="goldRate"></small></div><div>LUMBER<div class="tally"><b id="wood">0</b><span id="woodGain">+0</span></div><small id="woodRate"></small></div><div>OIL<b id="oil">0</b></div></div><div class="panel status"><span><span id="wave"></span> <b id="hp" aria-live="polite"></b></span><b id="phase"></b><span id="enemy"></span></div><div id="production"></div><canvas id="field" aria-label="Battlefield, tap cells to build"></canvas><div class="sub"><div id="hint" aria-live="polite"></div><button class="zoom" id="minus" aria-label="Zoom out">−</button><button class="zoom" id="plus" aria-label="Zoom in">+</button><button id="help" aria-label="How to play">?</button></div>
 <section class="panel drawer" hidden id="plans"><div class="tools" id="build"></div></section>
 <section class="panel drawer" hidden id="manage"><div id="inspect"></div><div id="combatStats"></div><div id="special" hidden><small id="specialCost"></small><div class="actions"><button id="gunner"></button><button id="heavy"></button></div></div><div class="actions"><button id="upgrade">Upgrade</button><button id="sell">Sell</button><button id="repair">Repair</button></div></section>
 <div class="panel drawer" hidden id="units"><div class="sub"><b>Troop production</b><span id="queue">Queue empty</span></div><div class="actions"><div style="flex:1;text-align:center;font-size:12px">Free infantry<br><small id="inf"></small></div><div>Free vehicles<small id="vehicles"></small></div></div></div>
@@ -964,11 +964,16 @@ function manageOptions(b){
    button.innerHTML=unit.name+(vehicles[route]?' factory':'')+'<small>'+unit.hp+' HP · '+Number(time.toFixed(2))+'s</small>';
    const cost=costUpgrade(b,route);
    if(cost[2])button.innerHTML+='<small>+ '+cost[2]+' oil</small>';
-   button.disabled=!canPay(...cost);button.onclick=()=>{upgrade(route);update()};
+   button.disabled=!canPay(...cost);shortage(button,cost);button.onclick=()=>{upgrade(route);update()};
   });
  }
 }
+function shortage(el,cost){
+ const missing=['gold','wood','oil'].map((k,i)=>Math.ceil((cost[i]||0)-state[k]-1e-6)).map((n,i)=>n>0?n+['G','L','O'][i]:'').filter(Boolean);
+ if(missing.length){el.dataset.short='Need '+missing.join(' ');el.disabled=true}else delete el.dataset.short
+}
 function update(){
+ if(chosen&&!canPay(D[chosen].g,D[chosen].l,D[chosen].o))chosen='';
  if(mortarIcon.team!==state.faction){
   const g=mortarIcon.getContext('2d');g.clearRect(0,0,100,100);
   g.save();g.scale(100,100);drawMortar(g,0,0,colors[state.faction],1);g.restore();
@@ -987,7 +992,10 @@ $('autoWave').setAttribute('aria-pressed',String(autoWave));
 $('speed').textContent=state.speed+'×';$('queue').textContent=state.troops.length+' deployed';
 $('production').textContent=[hasProducer('barracks')?'Infantry · '+infantryStatus():'',hasProducer('factory')?'Vehicles · '+vehicleStatus():''].filter(Boolean).join('   |   ');
 function hasProducer(type){return state.buildings.some(b=>b?.type===type)}
-$('inf').textContent=infantryStatus();$('vehicles').textContent=vehicleStatus();let b=selectedBuilding();$('inspect').textContent=b?(roles[b.route]?.name||D[b.type].name)+' L'+b.level+' · HP '+Math.ceil(b.hp)+'/'+maxHP(b):'Tap a structure to inspect it.';showDefense(b);let c=b?costUpgrade(b):[0,0];$('upgrade').textContent=b&&b.level===levelCap(b)?'Max level':b?'Upgrade '+c[0]+'G '+c[1]+'L'+(c[2]?' '+c[2]+'O':''):'Upgrade';$('upgrade').disabled=!b||b.level>=levelCap(b)||!canEdit();$('sell').disabled=!b||!canEdit();$('repair').disabled=!b||b.hp>=maxHP(b)||!canEdit();manageOptions(b);for(let k of keys){let el=$('build-'+k);el.classList.toggle('selected',chosen===k);el.style.display=mode==='Path'&&k==='wall'?'none':'';el.disabled=!canEdit()||(mode==='Path'&&k==='wall');}}
+$('inf').textContent=infantryStatus();$('vehicles').textContent=vehicleStatus();let b=selectedBuilding();$('inspect').textContent=b?(roles[b.route]?.name||D[b.type].name)+' L'+b.level+' · HP '+Math.ceil(b.hp)+'/'+maxHP(b):'Tap a structure to inspect it.';showDefense(b);let c=b?costUpgrade(b):[0,0];$('upgrade').textContent=b&&b.level===levelCap(b)?'Max level':b?'Upgrade '+c[0]+'G '+c[1]+'L'+(c[2]?' '+c[2]+'O':''):'Upgrade';$('upgrade').disabled=!b||b.level>=levelCap(b)||!canEdit();$('sell').disabled=!b||!canEdit();$('repair').disabled=!b||b.hp>=maxHP(b)||!canEdit();manageOptions(b);
+ shortage($('upgrade'),selected===hqi?(hqPrice()||[]):b&&b.level<levelCap(b)?c:[]);
+ shortage($('repair'),b?[0,Math.ceil((maxHP(b)-b.hp)/5)]:[]);
+ for(let k of keys){let el=$('build-'+k);el.classList.toggle('selected',chosen===k);el.style.display=mode==='Path'&&k==='wall'?'none':'';el.disabled=!canEdit()||(mode==='Path'&&k==='wall');shortage(el,[D[k].g,D[k].l,D[k].o]);}}
 for(let k of keys){let b=document.createElement('button');b.id='build-'+k;b.innerHTML='<i aria-hidden="true" style="--col:'+structures.indexOf(k)*100/9+'%"></i>'+D[k].name+'<span>'+D[k].g+' G · '+D[k].l+' L'+(D[k].o?'<br>'+D[k].o+' oil':'')+'</span>';b.onclick=()=>{drawer('');chosen=k;selected=-1;say(k==='mortar'?'Mortar tower · Fires beyond 2 squares, up to 4.3.':'Tap highlighted ground to build '+D[k].name+'.')};if(k==='shock')b.firstChild.textContent='⚡';$('build').appendChild(b);}
 const mortarIcon=document.createElement('canvas');
 mortarIcon.width=mortarIcon.height=100;

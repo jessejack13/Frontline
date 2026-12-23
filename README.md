@@ -13,3 +13,9 @@ Use **Edit numbers** to test settings on this device. Choose **Restore defaults*
 [View the sandbox code](sandbox/index.html) · [Edit the sandbox copy](https://github.com/jessejack13/Frontline/edit/main/sandbox/index.html)
 
 Search for `labSpec` for starting values, `drawBunker` for bunker graphics or `paintInfantry` for troops. Download the edited HTML and open it in a browser to test source changes. GitHub edits do not automatically publish to the hosted game.
+
+## Valley Rail Sandbox (400 × 400)
+
+[View the railway sandbox code](railway-sandbox/index.html) · [Edit the railway sandbox copy](https://github.com/jessejack13/Frontline/edit/main/railway-sandbox/index.html)
+
+This is a separate copy of the resource-delivery railway game with its own save key. Search `fresh()` for starting resources, `step()` for movement and production, `cost()` for track prices, and `draw()` for graphics. Download the edited HTML and open it in a browser to test. Changes here do not alter the original railway game or automatically publish it.

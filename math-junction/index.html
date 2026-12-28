@@ -1,0 +1,128 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Math Junction</title><style>
+*{box-sizing:border-box}body{margin:auto;text-align:center;color:#20385b;background:linear-gradient(#85ddff,#e1faff 42%,#a1e579 42%,#54bf98) fixed;font:700 18px/1.4 system-ui;max-width:780px;padding:14px}button,select{font:inherit;color:inherit;background:white;border:0;border-radius:18px;box-shadow:0 5px #b6cde2,0 8px 10px #19436b25;margin:6px 3px;padding:11px;cursor:pointer;touch-action:manipulation}button:active{transform:translateY(4px);box-shadow:none}header{display:flex;justify-content:space-between;align-items:center}strong{font-size:clamp(20px,5vw,32px);letter-spacing:-1px;text-shadow:0 2px white}main{background:#fffcf1;border:5px solid white;border-radius:30px;box-shadow:0 9px #dfcfa9,0 14px 24px #264e5355;padding:14px;margin:14px 0 30px}h2{margin:8px;font-size:24px}.go,.picked{background:#ffdc55;box-shadow:0 5px #df9e33}.list{display:grid;grid-template-columns:1fr 1fr;gap:5px}.list button{font-size:16px;background:#dff5ff}.list button:nth-child(3n){background:#ffe1ed}.list button:nth-child(3n+1){background:#def8db}small{display:block;font-size:13px;color:#49627c}.toy{font-size:34px;padding:6px;min-width:54px;position:relative}.toy b{font: bold 15px system-ui;position:absolute;background:#244b79;color:white;border-radius:20px;padding:3px;right:-3px;top:-5px}.yard{padding:12px 4px;margin:14px auto;background:#d8f5e9;border-radius:22px;box-shadow:inset 0 5px #bddfd6;font-size:26px;overflow-wrap:anywhere}.art{font-size:48px;filter:drop-shadow(0 5px 2px #21436133)}.scene{height:125px;position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(#73d6ff,#caf4ff 70%,#97dd55 70%)}.scene:before{content:"";position:absolute;bottom:8px;left:-10%;width:75%;height:68px;border-radius:100%;background:#5ccc83;box-shadow:230px 8px #48b687}.scene span{position:absolute;bottom:6px;left:0;width:100%;font-size:48px;filter:drop-shadow(0 6px 1px #23544355);white-space:nowrap}.scene i{position:absolute;left:10%;font-style:normal;font-size:36px}input{width:90%}canvas{max-width:100%;touch-action:none;background:white;border-radius:15px}p{margin:12px auto}button:disabled{opacity:.75}#msg{color:#275990}svg{max-width:100%}
+</style><header><strong>🚂 Math Junction</strong><button onclick="mute=!mute;this.innerText=mute?'🔇':'🔊';stopVoice()">🔊</button><button onclick="home()">🏠</button></header><main id="app"></main>
+<script>
+const $=id=>document.getElementById(id),app=$('app'),items=Array.from('🍎🚗⚽🍐📚🚲🍪🚜🍓🧸🚌🍌🥕🚂🍕🐶🐱🐸🐥🐟🐢🐝🌷🍉🍇🍒🍋🍑🥝🥔🥦🌽🥨🥞🍔🍩🍦🥧🎂🍬🎈🏈🏀🎾🥎🎁🧢👟🧦🚀🚁🚒🚕🚚🚢🎸🎨🪁🐬'),names='apples cars soccer-balls pears books bikes cookies tractors strawberries bears buses bananas carrots engines pizzas dogs cats frogs chicks fish turtles bees flowers melons grape-bunches cherry-pairs lemons peaches kiwis potatoes broccoli-heads corn-cobs pretzels pancake-stacks burgers donuts ice-creams pies cakes candies balloons footballs basketballs tennis-balls softballs gifts caps shoes socks rockets helicopters fire-trucks taxis trucks ships guitars palettes kites dolphins'.split(' ')
+let age=3,mute=false,skills=[],s,q,round,score,test,tries,count,progress={}
+try{progress=JSON.parse(localStorage.junction||'{}')}catch{}
+function stopVoice(){window.speechSynthesis?.cancel()}
+function say(t,queue=false){if(mute||!window.speechSynthesis)return;if(!queue)stopVoice();let u=new SpeechSynthesisUtterance(String(t));u.lang='en-US';u.rate=.93;speechSynthesis.speak(u)}
+function btn(t,f,c=''){return '<button class="'+c+'" onclick="'+f+'">'+t+'</button>'}
+function add(age,title,tip,fn){skills.push({age,title,tip,fn,id:skills.length})}
+function make(i){let j=i%items.length,e=items[j],w=names[j].replaceAll('-',' '),a=i%12+1,b=Math.floor(i/12)%9+1,n=i%108+11,d=i%4+2,r=i%3+1,k=i%5+1,m=i%10+1,h=i%12+1,l=Math.floor(i/12)%12*5,T=(p,v,art=e,opts=null,mode='')=>({p,v,art,opts,mode,e,w}),pick=(p,v,o,art)=>T(p,v,art,o),pair=(x,y)=>e.repeat(x)+'<br>'+e.repeat(y),sh=['●','■','▲','▬'],sn=['Circle','Square','Triangle','Rectangle'],colors=['red','blue','green','purple','pink','yellow'],C=['🔴','🔵','🟢','🟣','🩷','🟡'],x=i%6,y=(x+1+Math.floor(i/6)%5)%6,z=i%4,A=n*3,B=a+3,F=(u,v)=>u+'/'+v
+return s.fn({i,e,w,a,b,n,d,r,k,m,h,l,T,pick,pair,sh,sn,colors,C,x,y,z,A,B,F})}
+function group(g,data){for(let [title,tip,code] of data)add(g,title,tip,new Function('{i,e,w,a,b,n,d,r,k,m,h,l,T,pick,pair,sh,sn,colors,C,x,y,z,A,B,F}','return '+code))}
+group(3,[
+['Count aloud','Touch one toy for each number. Stop when you hear the goal.','T("Tap "+(i%5+1)+" "+w+".",i%5+1,e,null,"tap")'],
+['Quick groups','Look for a pair and one more. That makes three.','T("How many "+w+"?",(r),e.repeat(r),null,"all")'],
+['Number order','Say one number at a time. After four comes five.','T("Counting "+w+", what comes after "+(i%9+1)+"?",i%9+2)'],
+['Match & sort','Choose only the kind you need. Leave the other toys behind.','T("Find all the "+w+".",i%5+1,e,null,"sort")'],
+['Shapes','A triangle has three corners. A square has four equal sides. A circle is round. A long rectangle has two longer sides.','pick("Name the sign by the "+w+".",sn[z],sn,sh[z]+" "+e)'],
+['More or fewer','Pair up the two rows. The row with leftovers has more.','pick("Which row has "+(i%2?"more":"fewer")+" "+w+"?",(i%2?i%5+1>3:i%5+1<3)?"Top":"Bottom",["Top","Bottom"],pair(i%5+1,i%5===2?4:3))'],
+['Patterns','Say the repeating part aloud. Red, blue, red, blue starts again with red.','pick("Which color comes next on the "+w+" train?",colors[x],colors,C[x]+C[y]+C[x]+C[y]+" ? "+e)'],
+['Positions','Above means higher. Below means lower. Beside means next to.','pick("Where is the toy compared with the box?",["Above","Below","Beside"][r-1],["Above","Below","Beside"],[e+"<br>📦","📦<br>"+e,"📦"+e][r-1])']
+])
+group(4,[
+['Count to 20','Move through the row once. Count the next row starting where you left off.','T("Count the "+w+".",i%20+1,e.repeat(i%20+1),null,"all")'],
+['Read numbers','Look at the group. Find the numeral that tells how many.','T("Choose the number of "+w+".",m,e.repeat(m))'],
+['First to last','Start on the left. First is 1, second is 2, third is 3.','pick("Where are the "+w+" in line?",["First","Second","Last"][r-1],["First","Second","Last"],[""+e+"🌲🏠","🌲"+e+"🏠","🌲🏠"+e][r-1])'],
+['Height & length','Start at the same edge and count equal blocks.','T("How many blocks long is the shelf for "+w+"?",k+1,e+"<br>"+"🟦".repeat(k+1))'],
+['Weight','The lower side of a balance holds the heavier load. Compare the pounds.','pick("Which box of "+w+" is heavier?",m>5?"A":"B",["A","B"],e+"<br>A "+m+" lb · B "+(m===5?6:5)+" lb")'],
+['Put together','Count the first group. Keep counting as you touch the second group.','T("How many "+w+" altogether?",k+r,pair(k,r))'],
+['Take away','Start with the whole group. Cross off the ones that leave.','T("Give away "+r+" of these "+w+". How many stay?",k,e.repeat(k+r),null,"cross")']
+])
+group(5,[
+['Write numbers','Trace the numeral with a finger. Then choose the matching number.','T("Trace the label for "+w+".",i%20+1,e,null,"draw")'],
+['Count forward','Start at the number shown. Each new item adds one.','T("You have "+(i%29+1)+" "+w+". Add one. How many now?",i%29+2)'],
+['Skip counting','Equal jumps make a pattern. Count pairs by 2, hands by 5 and bundles by 10.','T("Count "+w+" by "+[2,5,10][r-1]+". What comes next?",(k+2)*[2,5,10][r-1],e+" "+[k,k+1].map(t=>t*[2,5,10][r-1]).join(", ")+", ?")'],
+['Zero','An empty basket holds zero. If some stay, count what is left.','T("Start with "+m+" "+w+". Remove "+(m-i%2)+". How many remain?",i%2)'],
+['Compare numbers','The open end faces the larger number. Equal groups use =.','pick("Compare boxes of "+w+".",m===r?"=":m>r?">":"<",["<","=",">"],e+" "+m+" ? "+r)'],
+['Coins','A penny is 1 cent, nickel 5, dime 10 and quarter 25.','T("A bag of "+w+" costs "+(k+1)+" "+["pennies","nickels","dimes","quarters"][z]+". How many cents?",(k+1)*[1,5,10,25][z],"🪙".repeat(k+1))'],
+['Days & routines','Yesterday came before today. Tomorrow comes next. Morning comes before afternoon.','pick("We counted "+w+" "+["the day before today","the day after yesterday","the day after today"][r-1]+". Which day?",["Yesterday","Today","Tomorrow"][r-1],["Yesterday","Today","Tomorrow"],e)']
+])
+group(6,[
+['Tens & ones','Bundle ten single pieces into one ten. In 47 there are four tens and seven ones.','T("How many "+(i%2?"tens":"ones")+" in "+(i%90+10)+" "+w+"?",i%2?Math.floor((i%90+10)/10):i%10)'],
+['Add within 20','Fill a ten first. For 8 + 5, use 2 to reach 10 and add the other 3.','T("Pack "+m+" and "+k+" more "+w+". Total?",m+k,e.repeat(m)+"<br>"+e.repeat(k))'],
+['Subtract within 20','Count backward or ask how many you need to get back to the start.','T("Of "+(10+m)+" "+w+", "+r+" leave. How many stay?",10+m-r)'],
+['Solid shapes','A sphere rolls in every direction. A cube has square faces. A cylinder has two round ends. A cone has one point.','pick("Which solid matches the "+["ball","dice block","can","party hat"][z]+" beside the "+w+"?",["Sphere","Cube","Cylinder","Cone"][z],["Sphere","Cube","Cylinder","Cone"],["⚽","🎲","🥫","🎉"][z]+e)'],
+['Ruler marks','Subtract the starting mark from the ending mark. From 2 to 7 is 5 units.','T("A shelf for "+w+" runs from "+k+" to "+(k+a)+" "+(i%2?"inches":"cm")+". How long?",a,"📏 "+e)'],
+['Half hours','One hour has 60 minutes. Half an hour is 30 minutes.','T("A delivery of "+w+" starts at "+h+":00 and takes "+(i%2+1)+" half hours. How many minutes?",30*(i%2+1),"🕒 "+e)']
+])
+group(7,[
+['Add to 100','Add ones first. Trade ten ones for one ten.','T("How many "+w+" in both crates?",i%70+10+B,e+" "+(i%70+10)+" + "+B)'],
+['Subtract to 100','If you need more ones, exchange one ten for ten ones.','T("How many "+w+" remain?",i%70+30-B,e+" "+(i%70+30)+" − "+B)'],
+['Hundreds','Read hundreds, tens, then ones. Three hundreds and five ones make 305.','T("Pack "+w+" in "+k+" hundreds, "+(b%10)+" tens and "+(i%10)+" ones. Total?",100*k+b%10*10+i%10)'],
+['Two steps','Write the amount after the first change. Then do the next change.','T("Start with "+n+" "+w+", collect "+a+", then give away "+k+". How many now?",n+a-k)'],
+['Equal groups','Add the same amount for each group. Three pairs make 2 + 2 + 2.','T("Count "+r+" rows of "+k+" "+w+".",r*k,Array(r).fill(e.repeat(k)).join("<br>"))'],
+['Equal shares','The bottom number tells how many equal groups. One fourth means one of four groups.','T("What is 1/"+d+" of "+d*m+" "+w+"?",m)'],
+['Read a clock','The short hand shows hours. Count five minutes for each number the long hand passes.','T("When do the "+w+" arrive?",h+":"+String(l).padStart(2,"0"),clock(h,l),[0,5,10,15].map(t=>h+":"+String((l+t)%60).padStart(2,"0")))'],
+['Bar graphs','Read the key first. Multiply the number of blocks by the value of one block.','T("Each block means "+r+" "+w+". How many in row B?",r*k,"A "+"🟦".repeat(r)+"<br>B "+"🟩".repeat(k))']
+])
+group(8,[
+['Rounding','Look one place right. If that digit is 5 or more, round up.','T("Round "+(7*i+105)+" "+w+" to the nearest ten.",Math.round((7*i+105)/10)*10)'],
+['Three-digit addition','Line up ones, tens and hundreds. Carry groups of ten to the next column.','T("Combine two loads of "+w+".",A+300+n,e+" "+(A+200)+" + "+(100+n))'],
+['Three-digit subtraction','Trade hundreds for tens or tens for ones as needed.','T("Find the difference in "+w+".",600+n-A,e+" "+(700+n)+" − "+(100+A))'],
+['Times tables','Think of rows. For 6 rows, find 5 rows and add one more.','T(a+" boxes each hold "+b+" "+w+". Total?",a*b,e+" "+a+" × "+b)'],
+['Division','Share equally. Check by multiplying the answer by the number of groups.','T("Share "+a*b+" "+w+" among "+b+" teams. How many each?",a)'],
+['Compare fractions','With equal denominators the pieces match in size. Compare the top numbers.','pick("Compare shares of a batch of "+w+".",k>r?">":k===r?"=":"<",["<","=",">"],F(k,6)+" ? "+F(r,6))'],
+['Area','Count square units covering the floor. Multiply rows by columns.','T("A display for "+w+" is "+a+" by "+b+" feet. Square feet?",a*b,grid(a,b))'],
+['Perimeter','Walk around all four edges. Add length and width twice.','T("Fence a "+a+" by "+b+" foot yard for "+w+". Feet of fence?",2*(a+b),grid(a,b))'],
+['Make change','Count up from the cost to the payment. One dollar is 100 cents.','T("Pay 200 cents for "+w+" costing "+n+" cents. Change in cents?",200-n,"💵 "+e)']
+])
+group(9,[
+['Remainders','Make as many full groups as possible. The leftovers must be fewer than one group.','T("Pack "+n+" "+w+" in boxes of "+d+". How many left loose?",n%d)'],
+['Like denominators','Add or subtract the top numbers. Keep the piece size the same.','T("Two shares of "+w+" are "+F(k,10)+(i%2?" + ":" − ")+F(i%2?r:1,10)+". How many tenths?",i%2?k+r:k-1)'],
+['Decimal hundredths','A tenth equals ten hundredths. Write two places after the decimal point.','T("A picture of "+w+" costs $"+(n/100).toFixed(2)+". How many cents?",n)'],
+['Larger products','Split 24 × 3 into 20 × 3 and 4 × 3. Add both parts.','T((i%88+12)+" rows of "+d+" "+w+". Total?",(i%88+12)*d)'],
+['Angles','A right angle is 90°. Smaller angles are acute. Larger angles below 180° are obtuse.','pick("Classify the turn toward the "+w+".",n<90?"Acute":n===90?"Right":"Obtuse",["Acute","Right","Obtuse"],e+" "+n+"°")'],
+['Data tables','Read the headings. Subtract the smaller count to compare two days.','T("How many more "+w+" on Friday?",n-k,"Thu · "+k+"<br>Fri · "+n)']
+])
+group(10,[
+['Long multiplication','Multiply by the ones, then by the tens. Add the partial products.','T(n+" cartons with "+(b+11)+" "+w+" each. Total?",n*(b+11))'],
+['Long division','Estimate a multiple, subtract it, and continue. Check with multiplication.','T("Split "+n*(a+10)+" "+w+" into "+(a+10)+" equal loads. Each?",n)'],
+['Mixed numbers','Multiply whole units by the denominator and add the remaining pieces.','T("A crate of "+w+" weighs "+a+" and "+F(r,5)+" pounds. How many fifths?",a*5+r)'],
+['Unlike denominators','Turn halves into fourths or sixths before combining. One half equals three sixths.','T("For a batch of "+w+", combine 1/2 cup "+(i%2?"plus":"minus")+" "+F(r,6)+" cup. How many sixths?",3+(i%2?r:-r))'],
+['Fraction products','Divide by the denominator first. Multiply that result by the numerator.','T("Find "+F(r,5)+" of "+n*5+" "+w+".",r*n)'],
+['Percent','Percent means out of 100. Each twentieth is five percent.','T((i%20+1)+" out of 20 "+w+" are blue. What percent?",(i%20+1)*5)'],
+['Factors & multiples','Factors divide evenly. Multiples are products. A prime has exactly two positive factors. One is neither prime nor composite.','pick("Is "+d+" a factor of "+n+" and "+n+" a multiple of "+d+"? Use the "+w+" as groups.",n%d?"No":"Yes",["Yes","No"],e)'],
+['Prime numbers','Try dividing by whole numbers from 2 through the square root. An exact division means composite.','pick("Classify the number of "+w+".",Array.from({length:Math.floor(Math.sqrt(n))-1},(_,t)=>t+2).some(t=>n%t===0)?"Composite":"Prime",["Prime","Composite"],e+" "+n)'],
+['Volume','Find cubes in one layer, then multiply by the number of layers.','T("A box for "+w+" measures "+a+" × "+b+" × "+d+" cm. Cubic cm?",a*b*d)'],
+['Coordinates','Move right for x and up for y. Start at the lower left corner.','T("Move "+a+" right and "+b+" up to deliver "+w+". Pick the point.","("+a+", "+b+")",grid(a,b),[0,1,2,3].map(t=>"("+(a+t%2)+", "+(b+Math.floor(t/2))+")"))'],
+['Triangles','Three equal sides are equilateral. Exactly two equal sides give a non-equilateral isosceles triangle. All different means scalene.','pick("Choose the most specific name for this sign by the "+w+".",["Equilateral","Isosceles","Scalene"][r-1],["Equilateral","Isosceles","Scalene"],"△ "+[n,n+(r===3?1:0),n+r-1].join(" · "))'],
+['Find x','Undo addition first. Then divide by the number of equal groups. Substitute your answer to check.','T(d+" boxes of x "+w+" plus "+k+" loose make "+(d*n+k)+". Find x.",n,d+"x + "+k+" = "+(d*n+k))']
+])
+group(5,[
+['Add within ten','Count on from the larger group. Five and two more make seven.','T("Combine the "+w+". How many?",k+r,pair(k,r))'],
+['Subtract within ten','Touch the items you take away. Count the ones left.','T("Remove "+k+" "+w+". How many stay?",r,e.repeat(k+r),null,"cross")']
+])
+group(6,[
+['Read to 100','Say the tens first and then the ones. Four tens and two ones make forty-two.','T("Which label means "+Math.floor((i%100+1)/10)+" tens and "+((i+1)%10)+" ones for the "+w+"?",i%100+1)'],
+['Clock hours','At the hour the long hand points to 12. Half past means it points to 6.','T("What time is pickup for the "+w+"?",h+(b%2?":30":":00"),clock(h,b%2*30),[h+":00",h+":30",h%12+1+":00",h%12+1+":30"])']
+])
+group(9,[
+['Fraction line','Count equal spaces from zero. The denominator tells how many spaces make one whole.','T("The "+w+" marker sits on a line split into ten equal parts. How many tenths from zero?",m,"0 "+"━".repeat(m)+e+"━".repeat(10-m)+" 1")'],
+['Mixed operations','Multiply to find the starting total. Then subtract the delivery.','T(a+" packs of "+(b+5)+" "+w+". Deliver "+k+". How many remain?",a*(b+5)-k)']
+])
+group(10,[
+['Check an answer','Undo addition by subtracting one part from the total. Check whether the other part matches.','pick("Someone says "+n+" plus "+a+" makes "+(n+a+i%2)+" "+w+". Is that correct?",i%2?"No":"Yes",["Yes","No"],e)']
+])
+function grid(a,b){return '<svg width="190" height="150" viewBox="0 0 190 150">'+Array.from({length:a*b},(_,t)=>'<rect x="'+(8+t%a*14)+'" y="'+(130-Math.floor(t/a)*14)+'" width="14" height="14" fill="#64ccc4" stroke="white"/>').join('')+'</svg>'}
+function clock(h,l){return '<svg width="180" height="180" viewBox="-90 -90 180 180"><circle r="87" fill="white"/>'+Array.from({length:12},(_,i)=>'<text text-anchor="middle" font-size="15" x="'+68*Math.sin(i*Math.PI/6)+'" y="'+(5-68*Math.cos(i*Math.PI/6))+'">'+(i||12)+'</text>').join('')+[h*30+l/2,l*6].map((t,i)=>'<path d="M0 0V-'+(i?56:36)+'" stroke="'+(i?'#db3566':'#243960')+'" stroke-width="6" transform="rotate('+t+')"/>').join('')+'</svg>'}
+function home(){stopVoice();app.innerHTML='<div class="scene"><i>☁️　☀️</i><span>🌲 🚂🚃🚃 🌳</span></div><h2>Pick your age</h2>'+Array.from({length:8},(_,t)=>btn(t+3,'age='+(t+3)+';home()',age===t+3?'go':'')).join('')+'<p>Choose a station</p><div class=list>'+skills.filter(t=>t.age<=age).sort((a,b)=>b.age-a.age).map(t=>btn('<div style="font-size:29px">'+Array.from('🚂🍎🚀🐻🌈🏀🚜🐸')[t.id%8]+'</div>'+t.title+'<small>Age '+t.age+' · '+(progress[t.id]?.best||0)+'/5 ⭐</small>','lesson('+t.id+')')).join('')+'</div>'}
+function lesson(id){s=skills[id];app.innerHTML='<div class=art>🦊</div><h2>'+s.title+'</h2><p>'+s.tip+'</p>'+btn('🔊 Listen','say(s.tip)')+'<p>Try it with help or take a five-question test.</p>'+btn('Practice','start(false)','go')+btn('Test me','start(true)')+'<small>Best test · '+(progress[id]?.best||0)+'/5</small>'}
+function shuffle(a){for(let t=a.length-1;t>0;t--){let u=Math.floor(Math.random()*(t+1));[a[t],a[u]]=[a[u],a[t]]}return a}
+function bank(){let seen=new Set(),arr=[];for(let i=0;i<1200&&arr.length<108;i++){let o=make(i),key=o.p+o.art+(['sort','draw'].includes(o.mode)?o.v:'');if(!seen.has(key)){seen.add(key);arr.push(i)}}return arr}
+function start(t){test=t;score=round=0;s.bank??=bank();next()}
+function save(){try{localStorage.junction=JSON.stringify(progress)}catch{}}
+function next(){if(round===5){let p=progress[s.id];if(test)p.best=Math.max(score,p.best||0);save();app.innerHTML='<div class=art>🏆</div><h2>'+score+' of 5 on the first try</h2>'+btn('Play again','start(test)','go')+btn('Stations','home()');return}
+let p=progress[s.id]??={pos:0};q=make(s.bank[p.pos++%s.bank.length]);save();round++;tries=count=0;let {v,art,mode,e}=q,active=['tap','sort','all','cross'].includes(mode),total=mode==='cross'?art.split(e).length-1:mode==='tap'?v+2:v
+let choices=q.opts||shuffle([v,...shuffle([v+1,v+2,v-1,v-2,v+3].filter(t=>t>=0)).slice(0,3)])
+q.answers=shuffle(choices);let toys=Array(total).fill(e);if(mode==='sort')shuffle(toys.push('🌲','🏠','🌲')&&toys)
+app.innerHTML='<small>'+s.title+' · '+(test?'Test':'Practice')+' '+round+'/5</small><progress max=5 value='+round+'></progress><h2>'+q.p+'</h2>'+btn('🔊','say(q.p)')+'<div class=yard>'+(active?toys.map(t=>btn(t,'touchToy(this)','toy')).join(''):mode==='draw'?'<canvas width=260 height=150></canvas>':art)+'</div><div id=answers>'+(active&&mode!=='cross'?'<div id=num>0</div>'+btn('Undo','undo()')+btn('Check','answer(count)','go'):q.answers.map((t,i)=>btn(t,'answer(q.answers['+i+'])')).join(''))+'</div><p id=msg role=status>'+(test?'':s.tip)+'</p>'+btn('Back to lesson','lesson(s.id)')
+if(mode==='draw'){let c=document.querySelector('canvas'),ctx=c.getContext('2d');ctx.font='bold 130px sans-serif';ctx.textAlign='center';ctx.fillStyle='#cadbe8';ctx.fillText(v,130,122);ctx.strokeStyle='#7855ce';ctx.lineWidth=9;ctx.lineCap='round';c.onpointerdown=t=>{c.setPointerCapture(t.pointerId);ctx.beginPath();ctx.moveTo(t.offsetX*260/c.clientWidth,t.offsetY*150/c.clientHeight)};c.onpointermove=t=>{if(t.buttons){ctx.lineTo(t.offsetX*260/c.clientWidth,t.offsetY*150/c.clientHeight);ctx.stroke()}}}
+if(s.age<=5)say(q.p)}
+function touchToy(t){if(t.disabled)return;if(t.textContent!==q.e){tries++;say('Look for '+q.w);return}t.disabled=true;t.classList.add('picked');t.innerHTML+='<b>'+ ++count+'</b>';if(q.mode==='cross')t.style.opacity=.32;if($('num'))$('num').innerText=count;say(count,true)}
+function undo(){if(!count)return;let t=[...document.querySelectorAll('.toy b')].find(t=>+t.innerText===count).parentNode;t.disabled=false;t.innerHTML=q.e;t.classList.remove('picked');$('num').innerText=--count;say(count)}
+function answer(v){let ok=v===q.v;if(!ok&&!test){tries++;$('msg').innerText=(v>q.v?'Try fewer. ':v<q.v?'Try more. ':'Try again. ')+s.tip;say($('msg').innerText);return}if(ok&&!tries)score++;document.querySelectorAll('.toy').forEach(t=>t.disabled=true);$('answers').innerHTML=btn(round===5?'Results':'Next →','next()','go');$('msg').innerText=(ok?'⭐ Correct! ':'Answer · '+q.v+'  ')+s.tip;say(ok?'Correct!':'The answer is '+q.v,true)}
+home()
+</script>

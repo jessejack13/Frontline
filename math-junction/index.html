@@ -1,5 +1,7 @@
 <!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Math Junction</title><style>
 *{box-sizing:border-box}body{margin:auto;text-align:center;color:#20385b;background:linear-gradient(#85ddff,#e1faff 42%,#a1e579 42%,#54bf98) fixed;font:700 18px/1.4 system-ui;max-width:780px;padding:14px}button,select{font:inherit;color:inherit;background:white;border:0;border-radius:18px;box-shadow:0 5px #b6cde2,0 8px 10px #19436b25;margin:6px 3px;padding:11px;cursor:pointer;touch-action:manipulation}button:active{transform:translateY(4px);box-shadow:none}header{display:flex;justify-content:space-between;align-items:center}strong{font-size:clamp(20px,5vw,32px);letter-spacing:-1px;text-shadow:0 2px white}main{background:#fffcf1;border:5px solid white;border-radius:30px;box-shadow:0 9px #dfcfa9,0 14px 24px #264e5355;padding:14px;margin:14px 0 30px}h2{margin:8px;font-size:24px}.go,.picked{background:#ffdc55;box-shadow:0 5px #df9e33}.list{display:grid;grid-template-columns:1fr 1fr;gap:5px}.list button{font-size:16px;background:#dff5ff}.list button:nth-child(3n){background:#ffe1ed}.list button:nth-child(3n+1){background:#def8db}small{display:block;font-size:13px;color:#49627c}.toy{font-size:34px;padding:6px;min-width:54px;position:relative}.toy b{font: bold 15px system-ui;position:absolute;background:#244b79;color:white;border-radius:20px;padding:3px;right:-3px;top:-5px}.yard{padding:12px 4px;margin:14px auto;background:#d8f5e9;border-radius:22px;box-shadow:inset 0 5px #bddfd6;font-size:26px;overflow-wrap:anywhere}.art{font-size:48px;filter:drop-shadow(0 5px 2px #21436133)}.scene{height:125px;position:relative;overflow:hidden;border-radius:20px;background:linear-gradient(#73d6ff,#caf4ff 70%,#97dd55 70%)}.scene:before{content:"";position:absolute;bottom:8px;left:-10%;width:75%;height:68px;border-radius:100%;background:#5ccc83;box-shadow:230px 8px #48b687}.scene span{position:absolute;bottom:6px;left:0;width:100%;font-size:48px;filter:drop-shadow(0 6px 1px #23544355);white-space:nowrap}.scene i{position:absolute;left:10%;font-style:normal;font-size:36px}input{width:90%}canvas{max-width:100%;touch-action:none;background:white;border-radius:15px}p{margin:12px auto}button:disabled{opacity:.75}#msg{color:#275990}svg{max-width:100%}
+</style><style>
+body{background:radial-gradient(ellipse at top,#94eaff,transparent 65%),linear-gradient(155deg,#36a7eb,#6161ce) fixed}main{box-shadow:0 8px #d3d9ec,0 20px 45px #19286c55;background:#f8fbff}.list button{border:2px solid white;position:relative;background:linear-gradient(150deg,#caf6ff,#98dfff);box-shadow:0 5px #699fc4,0 9px 13px #304b7922}.list button div{filter:drop-shadow(0 4px 1px #36527640)}.list button:nth-child(3n){background:linear-gradient(140deg,#ffe6fc,#edbcff);box-shadow:0 5px #b38acb}.list button:nth-child(3n+1){background:linear-gradient(150deg,#dbffde,#8ce7ca);box-shadow:0 5px #52b49d}.scene{background:linear-gradient(#55bffb,#d9f9ff 72%,#a5dd64 72%)}.scene span{background:linear-gradient(transparent 86%,#68586b 86% 91%,#ffe6ab 91% 96%,#68586b 96%);animation:ride 6s ease-in-out infinite alternate}@keyframes ride{to{transform:translateX(5%)}}.yard{background:linear-gradient(#ccefff,#eefbff);padding:18px 6px}.cube{width:44px;height:48px;background:none;box-shadow:none;perspective:220px;padding:6px;margin:4px 2px;--c:#b0c4df;opacity:1}.cube span,.cube i{display:block;width:32px;height:32px;position:relative;transform-style:preserve-3d;transform:rotateX(-26deg) rotateY(var(--angle,-24deg))}.cube i{position:absolute;background:var(--c);border:1px solid #ffffff90;border-radius:3px;box-shadow:inset 0 0 6px #ffffff70}.cube i:nth-child(even){filter:brightness(.75)}.cube i:nth-child(5){filter:brightness(1.22)}.gold{--c:#ffbd18}.blue{--c:#1985ff}.bench{margin:35px 22px 8px;position:relative;height:130px}.plank{height:30px;position:absolute;background:repeating-linear-gradient(4deg,#d78648,#edab67 7px);box-shadow:0 7px #9e5236;border-radius:3px}.rule{position:absolute;top:44px;width:100%;height:54px;background:#ffdf60;box-shadow:0 6px #b28325}.rule i{position:absolute;width:1px;background:#192957}.rule b{position:absolute;top:25px;font: bold 14px system-ui;transform:translateX(-50%)}#pin{position:absolute;top:-8px;height:112px;border-left:3px solid #e82f60;pointer-events:none}#pin:after{content:'◆';position:absolute;bottom:-22px;left:-12px;color:#e82f60}#slide{position:absolute;left:-8px;width:calc(100% + 16px);height:130px;margin:0;opacity:0;touch-action:none}input{accent-color:#6053cc}progress{display:block;margin:10px auto;accent-color:#21ae85}small{margin-top:6px}
 </style><header><strong>🚂 Math Junction</strong><button onclick="mute=!mute;this.innerText=mute?'🔇':'🔊';stopVoice()">🔊</button><button onclick="home()">🏠</button></header><main id="app"></main>
 <script>
 const $=id=>document.getElementById(id),app=$('app'),items=Array.from('🍎🚗⚽🍐📚🚲🍪🚜🍓🧸🚌🍌🥕🚂🍕🐶🐱🐸🐥🐟🐢🐝🌷🍉🍇🍒🍋🍑🥝🥔🥦🌽🥨🥞🍔🍩🍦🥧🎂🍬🎈🏈🏀🎾🥎🎁🧢👟🧦🚀🚁🚒🚕🚚🚢🎸🎨🪁🐬'),names='apples cars soccer-balls pears books bikes cookies tractors strawberries bears buses bananas carrots engines pizzas dogs cats frogs chicks fish turtles bees flowers melons grape-bunches cherry-pairs lemons peaches kiwis potatoes broccoli-heads corn-cobs pretzels pancake-stacks burgers donuts ice-creams pies cakes candies balloons footballs basketballs tennis-balls softballs gifts caps shoes socks rockets helicopters fire-trucks taxis trucks ships guitars palettes kites dolphins'.split(' ')
@@ -108,14 +110,76 @@ group(10,[
 ])
 function grid(a,b){return '<svg width="190" height="150" viewBox="0 0 190 150">'+Array.from({length:a*b},(_,t)=>'<rect x="'+(8+t%a*14)+'" y="'+(130-Math.floor(t/a)*14)+'" width="14" height="14" fill="#64ccc4" stroke="white"/>').join('')+'</svg>'}
 function clock(h,l){return '<svg width="180" height="180" viewBox="-90 -90 180 180"><circle r="87" fill="white"/>'+Array.from({length:12},(_,i)=>'<text text-anchor="middle" font-size="15" x="'+68*Math.sin(i*Math.PI/6)+'" y="'+(5-68*Math.cos(i*Math.PI/6))+'">'+(i||12)+'</text>').join('')+[h*30+l/2,l*6].map((t,i)=>'<path d="M0 0V-'+(i?56:36)+'" stroke="'+(i?'#db3566':'#243960')+'" stroke-width="6" transform="rotate('+t+')"/>').join('')+'</svg>'}
-function home(){stopVoice();app.innerHTML='<div class="scene"><i>☁️　☀️</i><span>🌲 🚂🚃🚃 🌳</span></div><h2>Pick your age</h2>'+Array.from({length:8},(_,t)=>btn(t+3,'age='+(t+3)+';home()',age===t+3?'go':'')).join('')+'<p>Choose a station</p><div class=list>'+skills.filter(t=>t.age<=age).sort((a,b)=>b.age-a.age).map(t=>btn('<div style="font-size:29px">'+Array.from('🚂🍎🚀🐻🌈🏀🚜🐸')[t.id%8]+'</div>'+t.title+'<small>Age '+t.age+' · '+(progress[t.id]?.best||0)+'/5 ⭐</small>','lesson('+t.id+')')).join('')+'</div>'}
+const labs=[
+['Ruler • centimeters','Start at zero. Slide the red marker to the end of the board. Each space between long lines is one centimeter.'],
+['Pull the tape','Pull the yellow tape from zero to the right edge. Read the last mark in inches.'],
+['Share a bar','Each piece is the same size. The bottom number counts all pieces. The top number counts the ones you color.'],
+['Color pairs','A ratio compares two amounts. For every blue cube, make the requested number of gold cubes.'],
+['Build a train','Tap the cubes to load the train. Each gold cube holds one toy.'],
+['Halfway mark','Two equal parts make one whole. Count the blocks, then color half.'],
+['One more','Start with the number you see. Add one by touching the next block.'],
+['One less','Remove one from the starting number. Show the remaining number with gold blocks.'],
+['Double it','Make two equal groups. Three and three make six.'],
+['Fill the gaps','Count the empty spaces needed to fill the whole box. Show that many gold blocks.'],
+['Count in pairs','Each pair needs two spaces. Count two for each pair.'],
+['Equal rows','Count the same number for every row. Two rows of three need six spaces.'],
+['Split a load','Deal one to each truck in turn until they have the same amount. Show one truck’s share.'],
+['Measure from a mark','When the board starts away from zero, subtract the starting mark from the end mark.']
+]
+for(let g=3;g<=10;g++){
+let need=20-skills.filter(t=>t.age===g).length
+for(let j of [0,1,2,3,5,13,4,6,7,8,9,10,11,12].slice(0,need)){
+let [title,tip]=labs[j],fine=g<6?1:g<8?2:g<10?4:8
+if(j===1&&fine>1)tip+=' Each inch has '+fine+' equal steps. Count the extra steps as '+({2:'halves',4:'quarters',8:'eighths'})[fine]+'.'
+if(j===2&&g>6){title='Equivalent fractions';tip+=' Multiply both numbers by two to make the same share with twice as many pieces.'}
+if(j===3&&g>6){title='Scale a ratio';tip='Find how many groups of blue cubes you have. Multiply the gold part by that many groups. For 2 blue to 3 gold, 4 blue needs 6 gold.'}
+if(j===4&&g>=6){title='Cargo remainders';tip='Fill complete cars first. Color one cube for every toy left over.'}
+if(g>=6&&j>=6&&j<=8){title=['Round up a load','Missing packages','Triple a load'][j-6];tip=['Count how many more make the next ten.','Subtract the delivered packages from the total.','Three times a group means three equal groups.'][j-6]}
+add(g,title,tip,({i,w,e,r,k,m})=>{
+let tape=j===1,unit=tape?'in':'cm',div=tape?fine:j===0&&g>=9?2:1,max=g<5?6:12,start=j===13?1+i%3:0,end=start+1/div+i%((max-start)*div)/div
+let N=g<5?6:12,a=1+i%(N/2),b=g<5?1:r,D=g<5?2:2+i%4,P=1+Math.floor(i/4)%D,R=g>6?2:1,L=g<5?1:1+i%3,U=g<5?1+i%2:1+Math.floor(i/3)%3
+let p,v,total=N
+switch(j){
+case 0:case 1:case 13:p='Measure the shelf for '+w+' in '+(tape?'inches':'centimeters')+'.';v=end-start;break
+case 2:total=D*(g>6?2:1);p='Color '+P+'/'+D+' of the candy bar for the '+w+' stand.';v=P*(g>6?2:1);break
+case 3:p='For every '+R+' blue, add '+U+' gold. Match the blue load of '+w+'.';v=U*L;break
+case 4:p=g<6?'Load '+a+' toy crates of '+w+'.':'Pack '+(i+13)+' '+w+' in cars of '+(b+2)+'. Show the leftovers.';v=g<6?a:(i+13)%(b+2);break
+case 5:total=2*a;p='Color half the spaces for '+w+'.';v=a;break
+case 6:p=g<6?'Show one more than '+a+' for the '+w+'.':'How many more '+w+' bring '+(i+11)+' to the next ten?';v=g<6?a+1:10-(i+11)%10;break
+case 7:p=g<6?'Show one less than '+(a+1)+' for the '+w+'.':'We shipped '+(i+10)+' of '+(i+10+m)+' '+w+'. How many remain?';v=g<6?a:m;break
+case 8:p=(g<6?'Double ':'Triple ')+b+' crates of '+w+'.';v=b*(g<6?2:3);break
+case 9:p=a+' of '+N+' spaces hold '+w+'. How many are empty?';v=N-a;break
+case 10:p='Show '+a+' pairs of '+w+'.';v=a*2;break
+case 11:p='Build '+b+' rows of '+(r+1)+' '+w+'.';v=b*(r+1);break
+case 12:p='Share '+a*b+' '+w+' among '+b+' trucks. Show one share.';v=a
+}
+return {p,v,art:e+(j===3?L*R:'')+' '+end+' '+total,mode:'lab',e,j,total,start,end,div,max,unit,blue:j===3?L*R:0}
+})
+}}
+function label(v){let n=Math.floor(v),t=Math.round((v-n)*q.div),d=q.div;while(t&&t%2===0){t/=2;d/=2}return (t?(n?n+' ':'')+t+'/'+d:n)+' '+q.unit}
+function lab(){
+let {j,total,start,end,div,max,blue}=q,measure=[0,1,13].includes(j)
+let range=(n,fn)=>Array.from({length:n},(_,i)=>fn(i)).join('')
+let cubes=(n,fixed)=>range(n,i=>'<button aria-label="Block '+(i+1)+'" '+(fixed?'disabled':'onclick="paint(this)"')+' class="cube '+(fixed?'blue':'')+'"><span>'+range(6,t=>'<i style="transform:rotate'+(t<4?'Y('+t*90:'X('+(t===4?90:-90))+'deg) translateZ(16px)"></i>')+'</span></button>')
+let board='<div class=bench><div class=plank style="left:'+start/max*100+'%;width:'+(end-start)/max*100+'%"></div><div class=rule id=rule>'+range(max*div+1,i=>'<i style="left:'+100*i/(max*div)+'%;height:'+(i%div===0?24:i%(div/2)===0?16:9)+'px">'+(i%div?'':'<b>'+i/div+'</b>')+'</i>')+'</div><div id=pin></div><input aria-label="Measure" id=slide type=range min=0 max='+max+' step='+1/div+' value=0 oninput="movePin(+this.value)"></div>'+btn('−','movePin(+$("slide").value-1/q.div)'.replaceAll('"',"'"))+'<strong id=reading>0 '+q.unit+'</strong>'+btn('+',"movePin(+$('slide').value+1/q.div)")+'<small>Drag the marker or tap − / + for one tick.</small>'
+let blocks=(blue?'<div>'+cubes(blue,true)+'</div>':'')+'<div id=pieces>'+cubes(total,false)+'</div><strong id=reading>0 gold</strong><small>Tap blocks to color or clear them. Slide to turn.</small><input type=range aria-label="Turn blocks" min=-65 max=65 value=-24 oninput="app.style.setProperty(\'--angle\',this.value+\'deg\')">'
+app.innerHTML='<small>3D WORKSHOP · '+round+'/5</small><h2>'+s.title+'</h2>'+q.e+' '+q.p+btn('🔊','say(q.p)')+'<div class=yard>'+(measure?board:blocks)+'</div><div id=answers>'+btn('Check','verifyLab()','go')+'</div><p id=msg role=status>'+(test?'':s.tip)+'</p>'+btn('Back','lesson(s.id)')
+q.lock=false;if(measure)movePin(0);if(age<=5)say(q.p)}
+function movePin(v){if(q.lock)return;let el=$('slide');el.value=v;let pct=100*el.value/q.max+'%';$('pin').style.left=pct;if(q.j===1)$('rule').style.clipPath='inset(0 calc(100% - '+pct+') 0 -12px)';$('reading').textContent=label(+el.value)}
+function paint(t){if(q.lock)return;t.classList.toggle('gold');count=document.querySelectorAll('.gold').length;$('reading').textContent=count+' gold';say(count,true)}
+function verifyLab(){let slide=$('slide'),v=slide?+slide.value:count
+if(slide&&q.start){if(v!==q.end){$('msg').textContent='Move to the right edge of the board.';tries++;return}
+$('answers').innerHTML='How long is the board?<br>'+shuffle([q.v,q.end,q.end+1]).map(n=>btn(label(n),'answer('+n+')')).join('');q.lock=true;return}
+q.lock=test||v===q.v;answer(v);if(slide&&q.lock)$('msg').textContent=(v===q.v?'⭐ Correct! ':'')+'Length = '+label(q.v)+'. '+s.tip}
+
+function home(){stopVoice();app.innerHTML='<div class="scene"><i>☁️　☀️</i><span>🌲 🚂🚃🚃 🌳</span></div><h2>Pick your age</h2>'+Array.from({length:8},(_,t)=>btn(t+3,'age='+(t+3)+';home()',age===t+3?'go':'')).join('')+'<p>Age '+age+' · 20 lessons</p><div class=list>'+skills.filter(t=>t.age===age).sort((a,b)=>(b.id>=70)-(a.id>=70)).map((t,index)=>btn('<div style="font-size:29px">'+(t.id>=70?Array.from('📏📐🍫🧊🍉🪵🚂🎁🧸🎲🧩👟🏘🚚')[index]:Array.from('🚂🍎🚀🐻🌈🏀🚜🐸')[t.id%8])+'</div>'+t.title+'<small>Age '+t.age+' · '+(progress[t.id]?.best||0)+'/5 ⭐</small>','lesson('+t.id+')')).join('')+'</div>'}
 function lesson(id){s=skills[id];app.innerHTML='<div class=art>🦊</div><h2>'+s.title+'</h2><p>'+s.tip+'</p>'+btn('🔊 Listen','say(s.tip)')+'<p>Try it with help or take a five-question test.</p>'+btn('Practice','start(false)','go')+btn('Test me','start(true)')+'<small>Best test · '+(progress[id]?.best||0)+'/5</small>'}
 function shuffle(a){for(let t=a.length-1;t>0;t--){let u=Math.floor(Math.random()*(t+1));[a[t],a[u]]=[a[u],a[t]]}return a}
 function bank(){let seen=new Set(),arr=[];for(let i=0;i<1200&&arr.length<108;i++){let o=make(i),key=o.p+o.art+(['sort','draw'].includes(o.mode)?o.v:'');if(!seen.has(key)){seen.add(key);arr.push(i)}}return arr}
 function start(t){test=t;score=round=0;s.bank??=bank();next()}
 function save(){try{localStorage.junction=JSON.stringify(progress)}catch{}}
 function next(){if(round===5){let p=progress[s.id];if(test)p.best=Math.max(score,p.best||0);save();app.innerHTML='<div class=art>🏆</div><h2>'+score+' of 5 on the first try</h2>'+btn('Play again','start(test)','go')+btn('Stations','home()');return}
-let p=progress[s.id]??={pos:0};q=make(s.bank[p.pos++%s.bank.length]);save();round++;tries=count=0;let {v,art,mode,e}=q,active=['tap','sort','all','cross'].includes(mode),total=mode==='cross'?art.split(e).length-1:mode==='tap'?v+2:v
+let p=progress[s.id]??={pos:0};q=make(s.bank[p.pos++%s.bank.length]);save();round++;tries=count=0;if(q.mode==="lab"){lab();return}let {v,art,mode,e}=q,active=['tap','sort','all','cross'].includes(mode),total=mode==='cross'?art.split(e).length-1:mode==='tap'?v+2:v
 let choices=q.opts||shuffle([v,...shuffle([v+1,v+2,v-1,v-2,v+3].filter(t=>t>=0)).slice(0,3)])
 q.answers=shuffle(choices);let toys=Array(total).fill(e);if(mode==='sort')shuffle(toys.push('🌲','🏠','🌲')&&toys)
 app.innerHTML='<small>'+s.title+' · '+(test?'Test':'Practice')+' '+round+'/5</small><progress max=5 value='+round+'></progress><h2>'+q.p+'</h2>'+btn('🔊','say(q.p)')+'<div class=yard>'+(active?toys.map(t=>btn(t,'touchToy(this)','toy')).join(''):mode==='draw'?'<canvas width=260 height=150></canvas>':art)+'</div><div id=answers>'+(active&&mode!=='cross'?'<div id=num>0</div>'+btn('Undo','undo()')+btn('Check','answer(count)','go'):q.answers.map((t,i)=>btn(t,'answer(q.answers['+i+'])')).join(''))+'</div><p id=msg role=status>'+(test?'':s.tip)+'</p>'+btn('Back to lesson','lesson(s.id)')
@@ -123,6 +187,6 @@ if(mode==='draw'){let c=document.querySelector('canvas'),ctx=c.getContext('2d');
 if(s.age<=5)say(q.p)}
 function touchToy(t){if(t.disabled)return;if(t.textContent!==q.e){tries++;say('Look for '+q.w);return}t.disabled=true;t.classList.add('picked');t.innerHTML+='<b>'+ ++count+'</b>';if(q.mode==='cross')t.style.opacity=.32;if($('num'))$('num').innerText=count;say(count,true)}
 function undo(){if(!count)return;let t=[...document.querySelectorAll('.toy b')].find(t=>+t.innerText===count).parentNode;t.disabled=false;t.innerHTML=q.e;t.classList.remove('picked');$('num').innerText=--count;say(count)}
-function answer(v){let ok=v===q.v;if(!ok&&!test){tries++;$('msg').innerText=(v>q.v?'Try fewer. ':v<q.v?'Try more. ':'Try again. ')+s.tip;say($('msg').innerText);return}if(ok&&!tries)score++;document.querySelectorAll('.toy').forEach(t=>t.disabled=true);$('answers').innerHTML=btn(round===5?'Results':'Next →','next()','go');$('msg').innerText=(ok?'⭐ Correct! ':'Answer · '+q.v+'  ')+s.tip;say(ok?'Correct!':'The answer is '+q.v,true)}
+function answer(v){let ok=v===q.v;if(!ok&&!test){tries++;$('msg').innerText=(v>q.v?'Try a smaller amount. ':v<q.v?'Try more. ':'Try again. ')+s.tip;say($('msg').innerText);return}if(ok&&!tries)score++;document.querySelectorAll('.toy').forEach(t=>t.disabled=true);$('answers').innerHTML=btn(round===5?'Results':'Next →','next()','go');$('msg').innerText=(ok?'⭐ Correct! ':'Answer · '+q.v+'  ')+s.tip;say(ok?'Correct!':'The answer is '+q.v,true)}
 home()
 </script>
